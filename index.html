@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Conciliação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="fundo"></div>
+<div class="app">
+
+  <aside class="lado">
+    <div class="marca">
+      <svg viewBox="40 20 440 180" role="img" aria-label="Northbearing &amp; Company">
+        <g transform="translate(240,24)"><line x1="20" y1="4" x2="20" y2="60" stroke="#F3F0E8" stroke-width="0.9"/><path d="M20 6 L23 13 L20 20 L17 13 Z" fill="#B9B39F"/><line x1="12" y1="60" x2="28" y2="60" stroke="#F3F0E8" stroke-width="0.9"/><line x1="15" y1="36" x2="25" y2="36" stroke="#F3F0E8" stroke-width="0.7"/></g>
+        <text x="260" y="152" text-anchor="middle" font-family="Cormorant Garamond, Garamond, serif" font-weight="500" font-size="44" textLength="384" lengthAdjust="spacing" fill="#F3F0E8">NORTHBEARING</text>
+        <text x="260" y="186" text-anchor="middle" font-family="Cormorant Garamond, Garamond, serif" font-size="18" textLength="150" lengthAdjust="spacing" fill="#B9B39F">&amp; COMPANY</text>
+      </svg>
+    </div>
+    <div class="empresa"><small>Empresa</small><b id="empresa"></b></div>
+    <nav class="nav">
+      <a class="atual" href="#"><span>Painel</span></a>
+      <a class="depois"><span>Conciliar</span></a>
+      <a class="depois"><span>Fluxo de caixa</span></a>
+      <a class="depois"><span>Regras e cadastros</span></a>
+      <a class="depois"><span>Fechamento</span></a>
+    </nav>
+    <div class="pe"><b>Usuário</b>—</div>
+  </aside>
+
+  <main class="conteudo"><div class="dentro">
+
+    <div class="cab">
+      <div><div class="olho" id="olho"></div><h1>Painel</h1></div>
+      <span class="esp"></span>
+      <span class="campo" id="periodo">PERÍODO · —</span>
+      <button class="btn principal" id="btImportar">Importar</button>
+      <input type="file" id="entrada" multiple hidden>
+    </div>
+
+    <section class="painel">
+      <div class="pt"><h2>Caixa</h2></div>
+      <div class="faixa">
+        <div><span class="l">Caixa hoje</span><span class="v" id="kCaixa">—</span></div>
+        <div><span class="l">Dia em que o caixa vira</span><span class="v" id="kVira">—</span></div>
+        <div><span class="l">Quanto falta</span><span class="v" id="kFalta">—</span></div>
+        <div><span class="l">Saldo do banco</span><span class="v" id="kSaldo">—</span></div>
+      </div>
+    </section>
+
+    <div class="duas">
+      <section class="painel curva">
+        <div class="pt"><h2>Saldo dia a dia</h2></div>
+        <div class="pc">
+          <div class="leg g"><span><i class="fco"></i>FCO</span><span><i class="fci"></i>FCI</span><span><i class="fcf"></i>FCF</span><span><i class="sld"></i>Saldo</span></div>
+          <svg viewBox="0 0 760 240" role="img" aria-label="Saldo dia a dia">
+            <rect x="47" y="21" width="222" height="190" fill="rgba(79,110,92,.08)"/>
+            <line x1="46" y1="20" x2="46" y2="212" stroke="rgba(20,34,25,.35)"/>
+            <line x1="46" y1="212" x2="744" y2="212" stroke="rgba(20,34,25,.35)"/>
+            <line x1="46" y1="150" x2="744" y2="150" stroke="#A8662B" stroke-dasharray="4 5"/>
+            <text x="8" y="154">zero</text>
+            <line x1="270" y1="20" x2="270" y2="212" stroke="rgba(20,34,25,.3)" stroke-dasharray="2 5"/>
+            <text x="276" y="32">hoje</text>
+            <text x="130" y="232">realizado</text>
+            <text x="480" y="232">projetado</text>
+          </svg>
+        </div>
+      </section>
+      <section class="painel">
+        <div class="pt"><h2>A receber e a pagar</h2></div>
+        <div class="pc lin">
+          <div><span>A receber</span><b id="kReceber">—</b></div>
+          <div><span>A pagar</span><b id="kPagar">—</b></div>
+          <div><span>Cartões a receber</span><b id="kCartoes">—</b></div>
+          <div><span>Vencido</span><b id="kVencido">—</b></div>
+          <div><span>Último extrato</span><b id="kUltimo">—</b></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="duas">
+      <section class="painel">
+        <div class="pt"><h2>Importar</h2><span class="esp"></span><span class="lendo" id="lendo"></span></div>
+        <div class="pc">
+          <div class="solte" id="solte" tabindex="0" role="button">
+            <div class="ic">↓</div>
+            <b>Solte os arquivos aqui</b>
+            <button class="btn" id="btEscolher" type="button">Escolher arquivos</button>
+          </div>
+        </div>
+      </section>
+      <section class="painel">
+        <div class="pt"><h2>Arquivos</h2></div>
+        <div class="pc" id="arquivos"><div class="vazio">—</div></div>
+      </section>
+    </div>
+
+    <section class="painel">
+      <div class="pt"><h2>Conferência</h2></div>
+      <div class="pc">
+        <div class="colunas"><span>Arquivo</span><span>Tipo</span><span>Conta</span><span>Período</span><span class="n">Linhas</span><span class="n">Soma</span><span>Saldo</span></div>
+        <div id="conferencia"><div class="vazio" style="margin-top:8px">—</div></div>
+        <div class="rodape">
+          <span class="esp"></span>
+          <button class="btn" id="btDescartar" disabled>Descartar</button>
+          <button class="btn principal" id="btGravar" disabled>Gravar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="painel">
+      <div class="pt"><h2>Extratos por conta e dia</h2></div>
+      <div class="pc">
+        <div class="mapa"><table id="mapa"></table></div>
+        <div class="leg">
+          <span><i class="ok"></i>Saldo fecha</span>
+          <span><i class="nb"></i>Saldo não fecha</span>
+          <span><i class="pr"></i>Provisório</span>
+          <span><i></i>Falta</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="painel">
+      <div class="pt"><h2>Histórico</h2></div>
+      <div class="pc"><div class="vazio">—</div></div>
+    </section>
+
+  </div></main>
+</div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="js/leitores.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

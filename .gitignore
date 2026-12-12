@@ -1,0 +1,12 @@
+# só código neste repositório: nenhum extrato, relatório ou planilha de cliente
+*.xls
+*.XLS
+*.xlsx
+*.xlsm
+*.csv
+*.pdf
+*.ofx
+*.db
+dados/
+node_modules/
+.env*
