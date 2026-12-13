@@ -123,7 +123,9 @@
     for (const f of arqs) {
       i++;
       const chave = f.name + '|' + f.size;
-      if (estado.vistos.has(chave)) continue;
+      // o mesmo arquivo escolhido de novo volta para gravar (sem ler outra vez)
+      const ja = estado.vistos.has(chave) && estado.arquivos.find(a => a.arquivo === f.name && a.file.size === f.size);
+      if (ja) { ja.file = f; ja.base = null; estado.arquivos = estado.arquivos.filter(a => a !== ja).concat(ja); desenhar(); continue; }
       $('lendo').textContent = i + ' / ' + arqs.length;
       const res = await lerArquivo(new Uint8Array(await f.arrayBuffer()));
       estado.vistos.add(chave);
