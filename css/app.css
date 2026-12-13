@@ -203,3 +203,37 @@ h1 span{color:var(--verde-m);font-weight:400}
 .link{background:none;border:0;padding:0;color:var(--verde-m);font:500 12.5px var(--sans);cursor:pointer;justify-self:center;text-decoration:underline;text-underline-offset:3px}
 .pe .link{display:block;margin-top:6px;color:var(--ink3);justify-self:start}
 .pe span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Conciliar ---------- */
+.campo.sel select{border:0;background:transparent;font:500 13px var(--sans);color:var(--ink);padding:0 2px;cursor:pointer;max-width:240px}
+.campo.sel select:focus{outline:none}
+.campo.busca input{border:0;background:transparent;font:400 14px var(--sans);color:var(--ink);width:180px}
+.campo.busca input:focus{outline:none}
+#cFaixa .v{font-size:38px}
+.abas{display:flex;flex-wrap:wrap;gap:6px}
+.aba{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(20,34,25,.16);background:linear-gradient(180deg,#FFFFFF,#F4F1EA);
+  font:500 13.5px var(--sans);color:var(--ink2);box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(20,34,25,.08)}
+.aba b{font:500 11.5px var(--mono);color:var(--ink3)}
+.aba.atual{background:linear-gradient(180deg,#2C4B3C,#1C3327);border-color:#16291F;color:#F3F0E8}
+.aba.atual b{color:#C9D3C6}
+.colunas.conc,.linha.conc{grid-template-columns:62px minmax(0,1.1fr) minmax(0,2.4fr) 130px minmax(0,2.4fr) minmax(0,1.6fr)}
+.colunas.conc.tit,.linha.conc.tit{grid-template-columns:62px minmax(0,1.2fr) minmax(0,2.6fr) 130px 90px minmax(0,1.8fr)}
+.linha.conc{cursor:pointer;padding:11px 14px;margin-top:6px}
+.linha.conc:hover{border-color:rgba(20,34,25,.32)}
+.linha.conc.aberta{border-color:var(--verde-m);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.linha.conc .nota{color:var(--ink3);font-size:13px}
+.neg{color:#8A4F1C}.pos{color:var(--floresta)}
+.detalhe{border:1px solid var(--verde-m);border-top:0;border-radius:0 0 9px 9px;background:#FBFAF6;padding:14px 16px;display:grid;gap:12px}
+.detalhe .info{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2)}
+.detalhe .info span:first-child{font-weight:600;color:var(--floresta)}
+.detalhe .acao{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.detalhe .acao .campo{height:36px}
+.detalhe .btn{height:36px;font-size:13.5px}
+.cand{display:grid;gap:6px}
+.cand .sub{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--verde-m)}
+.opc{display:grid;grid-template-columns:56px minmax(0,1.2fr) minmax(0,2.6fr) 120px 120px 86px;gap:12px;align-items:center;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.opc>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opc .n{text-align:right;font:400 12.5px var(--mono)}
+.opc .btn{height:30px;padding:0 12px;font-size:12.5px;justify-content:center}
+.linha.conc span,.opc span{height:auto;background:none}
+.linha.conc .n span{display:inline}

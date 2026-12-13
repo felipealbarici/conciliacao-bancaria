@@ -1,0 +1,230 @@
+/* Tela Conciliar: lê a base ativa, roda o motor (mesma regra da v4.9) e mostra o que não casou.
+   Cada decisão (casar, aceitar diferença, classificar, separar, desfazer) é gravada na base e o motor roda de novo. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const A = () => window.App;
+  const PAG = 150;
+  const st = { carregado: false, carregando: false, ent: null, R: null, lan: [], tit: [], mes: '', conta: '', busca: '', aba: 'vnc', lim: PAG, aberto: '', linhas: [], centros: [] };
+
+  const ABAS = [
+    ['vnc', 'Valor não confere'], ['bst', 'Banco sem título'], ['tsb', 'Título sem banco'],
+    ['con', 'Conciliados'], ['cla', 'Classificados'], ['mao', 'À mão']
+  ];
+
+  const ddmm = s => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
+  const valor = v => '<span class="' + (v < 0 ? 'neg' : 'pos') + '">' + (v < 0 ? '−' : '') + A().brl(Math.abs(v)) + '</span>';
+  const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const nomeMes = m => NOMES_MES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);
+  const serialDia = iso => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
+
+  /* ---------- base ---------- */
+  async function carregar() {
+    if (st.carregando) return;
+    st.carregando = true; $('cLendo').textContent = 'Lendo a base';
+    try {
+      const { sb, db, rpc } = A();
+      const [cad, lanRows, decRows] = await Promise.all([
+        sb.from('cadastro').select('plano').eq('empresa_id', db.empresa).maybeSingle(),
+        rpc('conc_lancamentos', { p_empresa: db.empresa }),
+        rpc('conc_decisoes', { p_empresa: db.empresa })
+      ]);
+      if (cad.error || !cad.data) throw new Error('Cadastro da empresa não encontrado');
+      const titRows = [];
+      for (let depois = 0; ;) {
+        const pag = await rpc('conc_titulos', { p_empresa: db.empresa, p_depois: depois });
+        titRows.push(...pag);
+        $('cLendo').textContent = 'Lendo a base · ' + titRows.length.toLocaleString('pt-BR') + ' títulos';
+        if (pag.length < 15000) break;
+        depois = pag[pag.length - 1][0];
+      }
+      const plano = cad.data.plano;
+      st.ent = Entrada.montar(lanRows, titRows, db.contas, plano, decRows);
+      st.linhas = (plano.linhas || []).filter(l => l[2] !== 'A conciliar').sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'pt-BR', { numeric: true })).map(l => l[1]);
+      const cs = new Set((plano.contas || []).map(c => c[2]).filter(Boolean));
+      for (const r of plano.regras || []) if (r[4]) cs.add(r[4]);
+      cs.add('Matriz (CD e administrativo)');
+      st.centros = [...cs].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const sel = $('cConta');
+      sel.innerHTML = '<option value="">Todas</option>' + Object.values(db.contas).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map(n => '<option>' + A().esc(n) + '</option>').join('');
+      sel.value = st.conta;
+      st.carregado = true;
+      rodar(true);
+    } catch (e) {
+      $('cLista').innerHTML = '<div class="vazio" style="margin-top:8px">' + A().esc(e.message) + '</div>';
+    } finally { st.carregando = false; $('cLendo').textContent = ''; }
+  }
+
+  function rodar(novoMes) {
+    st.R = Motor.conciliar(st.ent);
+    const E = st.ent, R = st.R;
+    st.lan = E.lan.map((l, i) => Object.assign({}, l, R.lan[i], { dec: E.decisoes.get(l.id) || null, dia: serialDia(l.d) }));
+    st.tit = E.tit.map((t, i) => Object.assign({}, t, R.tit[i], { tsit: R.tit[i].sit, dia0: t.d, dia: serialDia(R.tit[i].dia), dv: R.tit[i].dia }));
+    if (novoMes) {
+      const meses = [...new Set(st.lan.map(l => l.d.slice(0, 7)))].sort();
+      const hoje = new Date().toISOString().slice(0, 7);
+      const ult = meses[meses.length - 1] || '';
+      st.mes = ult === hoje && meses.length > 1 ? meses[meses.length - 2] : ult;
+      $('cMes').innerHTML = meses.slice().reverse().map(m => '<option value="' + m + '">' + nomeMes(m) + '</option>').join('');
+      $('cMes').value = st.mes;
+    }
+    desenhar();
+  }
+
+  /* ---------- filtros ---------- */
+  const noFiltroL = l => l.d.slice(0, 7) === st.mes && (!st.conta || l.conta === st.conta);
+  const noFiltroT = t => t.dv.slice(0, 7) === st.mes;
+  function busca(txt) {
+    if (!st.busca) return true;
+    return txt.toUpperCase().includes(st.busca.toUpperCase());
+  }
+  function daAba(aba) {
+    if (aba === 'tsb') return st.tit.filter(t => t.tsit === 'Título sem banco' && noFiltroT(t));
+    const f = {
+      vnc: l => l.sit.slice(0, 17) === 'Valor não confere',
+      bst: l => l.sit === 'Banco sem título',
+      con: l => l.grp === 'Conciliado com título' && !l.dec,
+      cla: l => l.grp === 'Classificado sem título' && !l.dec,
+      mao: l => !!l.dec
+    }[aba];
+    return st.lan.filter(l => noFiltroL(l) && f(l));
+  }
+
+  /* ---------- tela ---------- */
+  function desenhar() {
+    if (!st.carregado) return;
+    const L = st.lan.filter(noFiltroL), soma = arr => arr.reduce((s, l) => s + Math.abs(l.v), 0);
+    const k = [L.filter(l => l.grp === 'Conciliado com título'), L.filter(l => l.grp === 'Classificado sem título'), L.filter(l => l.grp === 'Pendente')];
+    k.forEach((arr, i) => { $('cK' + (i + 1)).textContent = A().inteiro(arr.length); $('cQ' + (i + 1)).textContent = A().mi(soma(arr)); });
+    const T = st.tit.filter(t => t.tsit === 'Título sem banco' && noFiltroT(t));
+    $('cK4').textContent = A().inteiro(T.length); $('cQ4').textContent = A().mi(T.reduce((s, t) => s + t.v, 0));
+
+    $('cAbas').innerHTML = ABAS.map(([id, nome]) => '<button class="aba' + (id === st.aba ? ' atual' : '') + '" data-aba="' + id + '">' + nome +
+      '<b>' + A().inteiro(daAba(id).length) + '</b></button>').join('');
+
+    const ehTit = st.aba === 'tsb';
+    $('cColunas').className = 'colunas conc' + (ehTit ? ' tit' : '');
+    $('cColunas').innerHTML = ehTit
+      ? '<span>Dia</span><span>Tipo</span><span>Título</span><span class="n">Valor</span><span>Cobrança</span><span>Linha do caixa</span>'
+      : '<span>Dia</span><span>Conta</span><span>Histórico</span><span class="n">Valor</span><span>Com o quê</span><span>Linha do caixa</span>';
+
+    let itens = daAba(st.aba);
+    if (st.busca) itens = itens.filter(x => busca(ehTit ? [x.doc, x.nome, x.hist, x.tipo, A().brl(x.v)].join(' ') : [x.h, x.doc, x.nota, x.conta, A().brl(Math.abs(x.v))].join(' ')));
+    itens.sort((a, b) => (a.dia - b.dia) || (ehTit ? b.v - a.v : Math.abs(b.v) - Math.abs(a.v)));
+    const mostra = itens.slice(0, st.lim);
+    $('cMais').hidden = itens.length <= st.lim;
+    $('cLista').innerHTML = mostra.length ? mostra.map(x => ehTit ? linhaTit(x) : linhaLan(x)).join('') : '<div class="vazio" style="margin-top:8px">—</div>';
+  }
+
+  function linhaLan(l) {
+    const esc = A().esc, ab = st.aberto === 'L' + l.id;
+    const com = l.dec ? 'À mão · ' + l.dec.dec : l.nota || l.sit;
+    return '<div class="linha conc' + (ab ? ' aberta' : '') + '" data-l="' + esc(l.id) + '">' +
+      '<div class="mono">' + ddmm(l.d) + '</div><div>' + esc(l.conta) + '</div><div title="' + esc(l.h) + '">' + esc(l.h) + '</div>' +
+      '<div class="n">' + valor(l.v) + '</div><div class="nota" title="' + esc(com) + '">' + esc(com) + '</div><div>' + esc(l.lin === 'A conciliar' ? '' : l.lin) + '</div></div>' +
+      (ab ? detalheLan(l) : '');
+  }
+
+  function linhaTit(t) {
+    const esc = A().esc, ab = st.aberto === 'T' + t.id;
+    return '<div class="linha conc tit' + (ab ? ' aberta' : '') + '" data-t="' + esc(t.id) + '">' +
+      '<div class="mono">' + ddmm(t.dv) + '</div><div>' + esc(t.tipo) + '</div><div title="' + esc(t.doc + ' · ' + t.nome) + '">' + esc(t.doc + ' · ' + t.nome) + '</div>' +
+      '<div class="n">' + valor(t.mov === 'Saída' ? -t.v : t.v) + '</div><div class="mono">' + esc(t.cob) + '</div><div>' + esc(t.lin) + '</div></div>' +
+      (ab ? detalheTit(t) : '');
+  }
+
+  const opcoes = (lista, atual) => lista.map(n => '<option' + (n === atual ? ' selected' : '') + '>' + A().esc(n) + '</option>').join('');
+  const campoClassificar = l => '<div class="acao"><label class="campo sel">Linha do caixa<select data-campo="lin">' + opcoes(st.linhas, l.lin) + '</select></label>' +
+    '<label class="campo sel">Centro<select data-campo="cen">' + opcoes(st.centros, l.cen) + '</select></label>' +
+    '<button class="btn principal" data-faz="classificar">Classificar</button></div>';
+
+  function detalheLan(l) {
+    const esc = A().esc;
+    let h = '<div class="detalhe" data-l="' + esc(l.id) + '">';
+    h += '<div class="info"><span>' + esc(l.sit) + '</span>' + (l.nota ? '<span>' + esc(l.nota) + '</span>' : '') +
+      (l.dif ? '<span>Diferença ' + valor(l.dif) + '</span>' : '') +
+      (l.dec ? '<span>' + esc(l.dec.por) + ' · ' + esc(A().quando(l.dec.em) || l.dec.em) + '</span>' : '') + '</div>';
+    if (l.dec) {
+      h += '<div class="acao"><button class="btn" data-faz="desfazer">Desfazer</button></div>';
+    } else if (l.sit.slice(0, 17) === 'Valor não confere') {
+      h += '<div class="acao"><button class="btn principal" data-faz="aceitar">Aceitar diferença</button><button class="btn" data-faz="separar">Separar</button></div>';
+    } else if (l.sit === 'Banco sem título') {
+      h += campoClassificar(l);
+      const cand = st.tit.filter(t => t.tsit === 'Título sem banco' && (t.mov === 'Entrada') === (l.v > 0) && Math.abs(t.dia - l.dia) <= 7)
+        .map(t => ({ t, d: Math.abs(t.v - Math.abs(l.v)), dd: Math.abs(t.dia - l.dia) }))
+        .sort((a, b) => a.d - b.d || a.dd - b.dd).slice(0, 6);
+      if (cand.length) h += '<div class="cand"><div class="sub">Títulos sem banco</div>' + cand.map(({ t, d }) =>
+        '<div class="opc"><span class="mono">' + ddmm(t.dv) + '</span><span>' + esc(t.tipo) + '</span><span title="' + esc(t.nome) + '">' + esc(t.doc + ' · ' + t.nome) + '</span>' +
+        '<span class="n">' + A().brl(t.v) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
+        '<button class="btn" data-faz="casar" data-tid="' + esc(t.id) + '">Casar</button></div>').join('') + '</div>';
+    } else if (l.tid && !l.par) {
+      h += '<div class="acao"><button class="btn" data-faz="separar">Separar</button></div>';
+    } else if (l.grp === 'Classificado sem título') {
+      h += campoClassificar(l);
+    }
+    return h + '</div>';
+  }
+
+  function detalheTit(t) {
+    const esc = A().esc;
+    let h = '<div class="detalhe" data-t="' + esc(t.id) + '"><div class="info"><span>' + esc(t.hist) + '</span><span>' + esc(t.plano) + '</span>' +
+      (t.dia0 !== t.dv ? '<span>Vencimento ' + ddmm(t.dia0) + '</span>' : '') + '</div>';
+    const cand = st.lan.filter(l => l.sit === 'Banco sem título' && !l.dec && (l.v > 0) === (t.mov === 'Entrada') && Math.abs(l.dia - t.dia) <= 7)
+      .map(l => ({ l, d: Math.abs(Math.abs(l.v) - t.v), dd: Math.abs(l.dia - t.dia) }))
+      .sort((a, b) => a.d - b.d || a.dd - b.dd).slice(0, 6);
+    if (cand.length) h += '<div class="cand"><div class="sub">Banco sem título</div>' + cand.map(({ l, d }) =>
+      '<div class="opc"><span class="mono">' + ddmm(l.d) + '</span><span>' + esc(l.conta) + '</span><span title="' + esc(l.h) + '">' + esc(l.h) + '</span>' +
+      '<span class="n">' + A().brl(Math.abs(l.v)) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
+      '<button class="btn" data-faz="casar-l" data-lid="' + esc(l.id) + '">Casar</button></div>').join('') + '</div>';
+    return h + '</div>';
+  }
+
+  /* ---------- decisões ---------- */
+  async function decidir(chave, d) {
+    const { rpc, db } = A();
+    $('cLendo').textContent = 'Gravando';
+    try {
+      if (d === null) { await rpc('desfazer_decisao', { p_empresa: db.empresa, p_chave: chave }); st.ent.decisoes.delete(chave); }
+      else {
+        await rpc('decidir', { p_empresa: db.empresa, p: { chave_lan: chave, dec: d.dec, tid: d.tid || '', linha: d.lmao || '', centro: d.cmao || '' } });
+        st.ent.decisoes.set(chave, Object.assign({ obs: '', por: $('usuario').textContent, em: new Date().toISOString() }, d));
+      }
+      st.aberto = '';
+      rodar(false);
+    } catch (e) { $('cLendo').textContent = e.message; return; }
+    $('cLendo').textContent = '';
+  }
+
+  $('cLista').addEventListener('click', e => {
+    const b = e.target.closest('[data-faz]');
+    if (b) {
+      const det = b.closest('.detalhe');
+      if (b.dataset.faz === 'casar-l') return decidir(b.dataset.lid, { dec: 'Casado à mão', tid: det.dataset.t });
+      const l = st.lan.find(x => x.id === det.dataset.l); if (!l) return;
+      const f = b.dataset.faz;
+      if (f === 'desfazer') return decidir(l.id, null);
+      if (f === 'aceitar') return decidir(l.id, { dec: 'Diferença aceita', tid: l.tid });
+      if (f === 'separar') return decidir(l.id, { dec: 'Separado de: ' + l.tid, tid: l.tid });
+      if (f === 'casar') return decidir(l.id, { dec: 'Casado à mão', tid: b.dataset.tid });
+      if (f === 'classificar') return decidir(l.id, { dec: 'Classificado à mão', lmao: det.querySelector('[data-campo=lin]').value, cmao: det.querySelector('[data-campo=cen]').value });
+      return;
+    }
+    if (e.target.closest('.detalhe')) return;
+    const r = e.target.closest('.linha.conc'); if (!r) return;
+    const k = r.dataset.l ? 'L' + r.dataset.l : 'T' + r.dataset.t;
+    st.aberto = st.aberto === k ? '' : k; desenhar();
+  });
+  $('cAbas').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (!b) return; st.aba = b.dataset.aba; st.lim = PAG; st.aberto = ''; desenhar(); });
+  $('cMes').addEventListener('change', () => { st.mes = $('cMes').value; st.lim = PAG; st.aberto = ''; desenhar(); });
+  $('cConta').addEventListener('change', () => { st.conta = $('cConta').value; st.lim = PAG; st.aberto = ''; desenhar(); });
+  let tb = 0;
+  $('cBusca').addEventListener('input', () => { clearTimeout(tb); tb = setTimeout(() => { st.busca = $('cBusca').value.trim(); st.lim = PAG; desenhar(); }, 200); });
+  $('cMais').addEventListener('click', () => { st.lim += PAG; desenhar(); });
+  $('cAtualizar').addEventListener('click', () => { st.carregado = false; carregar(); });
+
+  window.Conciliar = {
+    abrir() { $('cOlho').textContent = $('olho').textContent; if (!st.carregado) carregar(); else desenhar(); },
+    invalidar() { st.carregado = false; }
+  };
+})();

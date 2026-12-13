@@ -84,6 +84,7 @@
     $('usuario').textContent = session.user.email; $('btSair').hidden = false;
     telaLogin(null);
     desenhar();
+    tela();
     await Promise.all([painel(), historico()]);
   }
 
@@ -98,6 +99,16 @@
     fechar: (id, fl, ft, nl, nt) => rpc('fechar_importacao', { p_id: id, p_fora_lan: fl, p_fora_tit: ft, p_novos_lan: nl, p_novos_tit: nt }),
     cancelar: id => rpc('cancelar_importacao', { p_id: id })
   });
+  window.App = { sb, db, rpc, esc, brl, mi, dm, dma, quando, inteiro };
+
+  /* ---------- telas do menu ---------- */
+  function tela() {
+    const t = location.hash === '#conciliar' ? 'conciliar' : 'painel';
+    $('vPainel').hidden = t !== 'painel'; $('vConciliar').hidden = t !== 'conciliar';
+    document.querySelectorAll('.nav a[data-tela]').forEach(a => a.classList.toggle('atual', a.dataset.tela === t));
+    if (t === 'conciliar' && db.empresa && window.Conciliar) Conciliar.abrir();
+  }
+  window.addEventListener('hashchange', tela);
 
   /* ---------- leitura (em segundo plano quando o navegador permite) ---------- */
   let trabalhador = null;
@@ -149,6 +160,7 @@
         (arq, r) => { n++; $('lendo').textContent = n + ' / ' + arqs.length; porNome.get(arq.nome).base = r; desenhar(); });
     } finally {
       estado.gravando = false; $('lendo').textContent = '';
+      if (window.Conciliar) Conciliar.invalidar();
       desenhar();
       await Promise.all([painel(), historico()]);
     }
@@ -269,6 +281,7 @@
     b.disabled = true;
     try { await rpc('desfazer_importacao', { p_id: +b.dataset.desfazer }); }
     catch (err) { b.textContent = 'Erro'; b.title = err.message; return; }
+    if (window.Conciliar) Conciliar.invalidar();
     await Promise.all([painel(), historico()]);
   });
 

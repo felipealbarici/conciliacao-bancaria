@@ -10,3 +10,4 @@
 dados/
 node_modules/
 .env*
+testes/_local/

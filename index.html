@@ -40,8 +40,8 @@
     </div>
     <div class="empresa"><small>Empresa</small><b id="empresa"></b></div>
     <nav class="nav">
-      <a class="atual" href="#"><span>Painel</span></a>
-      <a class="depois"><span>Conciliar</span></a>
+      <a class="atual" href="#painel" data-tela="painel"><span>Painel</span></a>
+      <a href="#conciliar" data-tela="conciliar"><span>Conciliar</span></a>
       <a class="depois"><span>Fluxo de caixa</span></a>
       <a class="depois"><span>Regras e cadastros</span></a>
       <a class="depois"><span>Fechamento</span></a>
@@ -49,7 +49,7 @@
     <div class="pe"><b>Usuário</b><span id="usuario">—</span><button class="link" type="button" id="btSair" hidden>Sair</button></div>
   </aside>
 
-  <main class="conteudo"><div class="dentro">
+  <main class="conteudo"><div class="dentro" id="vPainel">
 
     <div class="cab">
       <div><div class="olho" id="olho"></div><h1>Painel</h1></div>
@@ -151,6 +151,33 @@
       </div>
     </section>
 
+  </div>
+
+  <div class="dentro" id="vConciliar" hidden>
+    <div class="cab">
+      <div><div class="olho" id="cOlho"></div><h1>Conciliar</h1></div>
+      <span class="esp"></span>
+      <label class="campo sel">Mês<select id="cMes"></select></label>
+      <label class="campo sel">Conta<select id="cConta"><option value="">Todas</option></select></label>
+      <label class="campo busca"><input id="cBusca" type="search" placeholder="Buscar"></label>
+      <button class="btn" id="cAtualizar">Atualizar</button>
+    </div>
+    <section class="painel">
+      <div class="faixa" id="cFaixa">
+        <div><span class="l">Conciliado com título</span><span class="v" id="cK1">—</span><span class="q" id="cQ1"></span></div>
+        <div><span class="l">Classificado sem título</span><span class="v" id="cK2">—</span><span class="q" id="cQ2"></span></div>
+        <div><span class="l">Pendente no banco</span><span class="v" id="cK3">—</span><span class="q" id="cQ3"></span></div>
+        <div><span class="l">Título sem banco</span><span class="v" id="cK4">—</span><span class="q" id="cQ4"></span></div>
+      </div>
+    </section>
+    <section class="painel">
+      <div class="pt"><div class="abas" id="cAbas"></div><span class="esp"></span><span class="lendo" id="cLendo"></span></div>
+      <div class="pc">
+        <div class="colunas conc" id="cColunas"></div>
+        <div id="cLista"><div class="vazio" style="margin-top:8px">—</div></div>
+        <div class="rodape"><span class="esp"></span><button class="btn" id="cMais" hidden>Mais</button></div>
+      </div>
+    </section>
   </div></main>
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
@@ -160,5 +187,8 @@
 <script src="js/carga.js"></script>
 <script src="js/gravar.js"></script>
 <script src="js/app.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/entrada.js"></script>
+<script src="js/conciliar.js"></script>
 </body>
 </html>
