@@ -18,7 +18,11 @@
     let neg = false;
     if (s.includes('-')) { neg = true; s = s.replace(/-/g, ''); }
     if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
-    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    s = s.replace(/\+/g, '');
+    const iv = s.lastIndexOf(','), ip = s.lastIndexOf('.');
+    if (iv >= 0 && ip >= 0) s = iv > ip ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (iv >= 0) s = /^\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
     const n = parseFloat(s);
     return isNaN(n) ? 0 : (neg ? -n : n);
   }
@@ -30,18 +34,66 @@
       return new Date(Math.round((Math.floor(v) - 25569) * 86400000)).toISOString().slice(0, 10);
     }
     const s = txt(v);
-    let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    const ok = (a, me, d) => (+me >= 1 && +me <= 12 && +d >= 1 && +d <= 31 ? a + '-' + me + '-' + d : '');
+    let m = s.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})/);
+    if (m) return ok(m[3], m[2], m[1]);
+    m = s.match(/^(\d{2})\/(\d{2})\/(\d{2})(?!\d)/);
+    if (m) return ok('20' + m[3], m[2], m[1]);
     m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? m[0] : '';
+    if (m) return ok(m[1], m[2], m[3]);
+    m = s.match(/^(20\d{2})(\d{2})(\d{2})/);
+    return m ? ok(m[1], m[2], m[3]) : '';
   }
 
-  /* abre o arquivo (xls, xlsx, html disfarçado de xls) e devolve as linhas da primeira aba */
+  /* texto do arquivo, ou null quando é planilha do Excel, PDF, imagem ou outro binário */
+  function texto(u8) {
+    const b = u8;
+    if ((b[0] === 0xD0 && b[1] === 0xCF) || (b[0] === 0x50 && b[1] === 0x4B)) return null;             // xls, xlsx
+    if ((b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) || (b[0] === 0x89 && b[1] === 0x50) ||
+        (b[0] === 0xFF && b[1] === 0xD8) || (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46)) return null; // pdf, png, jpg, gif
+    for (let i = 0; i < Math.min(2000, b.length); i++) if (b[i] === 0) return null;
+    let t;
+    try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); }
+    catch (e) { t = new TextDecoder('windows-1252').decode(b); }
+    return t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t;
+  }
+
+  /* csv e txt: separador descoberto pelas primeiras linhas (; tabulação | ,), aspas respeitadas */
+  function linhasDeTexto(t) {
+    const amostra = t.slice(0, 200000).split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 80);
+    let sep = null, melhor = 0;
+    for (const c of [';', '\t', '|', ',']) {
+      const n = amostra.filter(l => l.includes(c)).length;
+      if (n > melhor) { melhor = n; sep = c; }
+    }
+    const linhas = [];
+    let lin = [], cel = '', aspas = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (aspas) {
+        if (ch === '"') { if (t[i + 1] === '"') { cel += '"'; i++; } else aspas = false; }
+        else cel += ch;
+      } else if (ch === '"' && cel === '') aspas = true;
+      else if (sep !== null && ch === sep) { lin.push(cel); cel = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && t[i + 1] === '\n') i++;
+        lin.push(cel); linhas.push(lin); lin = []; cel = '';
+      } else cel += ch;
+    }
+    if (cel !== '' || lin.length) { lin.push(cel); linhas.push(lin); }
+    return linhas;
+  }
+
+  /* abre o arquivo (xls, xlsx, html disfarçado de xls, csv, txt) e devolve as linhas */
   function abrir(XLSX, u8) {
     const ini = new TextDecoder('latin1').decode(u8.subarray(0, 300));
     const ole = u8[0] === 0xD0 && u8[1] === 0xCF, zip = u8[0] === 0x50 && u8[1] === 0x4B;
     const html = /^\s*(<\?xml[^>]*>\s*)?<(html|table|!doctype)/i.test(ini);
-    if (!ole && !zip && !html) throw new Error('formato');     // PDF, imagem etc. não são lidos
+    if (!ole && !zip && !html) {
+      const t = texto(u8);
+      if (t === null) throw new Error('formato');              // PDF, imagem e outros binários não são lidos
+      return linhasDeTexto(t);
+    }
     let wb;
     if (html) {
       wb = XLSX.read(new TextDecoder('utf-8').decode(u8), { type: 'string', raw: true });
@@ -251,6 +303,37 @@
     return res;
   }
 
+  /* ---------- extrato em OFX ---------- */
+  const BANCOS = { '001': 'Banco do Brasil', '033': 'Santander', '104': 'Caixa', '237': 'Bradesco', '341': 'Itaú', '422': 'Safra', '748': 'Sicredi', '756': 'Sicoob', '077': 'Inter' };
+  function lerOFX(t) {
+    const tag = (bloco, nome) => { const m = bloco.match(new RegExp('<' + nome + '>([^<\\r\\n]*)', 'i')); return m ? m[1].trim() : ''; };
+    const banco = BANCOS[tag(t, 'BANKID').replace(/^0+(?=\d{3}$)/, '').padStart(3, '0')] || '';
+    const res = vazio('extrato', banco ? 'Extrato ' + banco : 'Extrato OFX');
+    const contas = new Set((t.match(/<ACCTID>[^<\r\n]*/gi) || []).map(x => x.slice(8).trim()).filter(Boolean));
+    res.conta = contas.size === 1 ? [...contas][0] : contas.size ? contas.size + ' contas' : '';
+    const itens = [];
+    for (const m of t.matchAll(/<STMTTRN>([\s\S]*?)(?=<STMTTRN>|<\/BANKTRANLIST>|<\/STMTTRN>\s*<\/|$)/gi)) {
+      const d = dataISO(tag(m[1], 'DTPOSTED')), v = num(tag(m[1], 'TRNAMT'));
+      if (d && v !== 0) itens.push({ d, v });
+    }
+    res.linhas = itens.length;
+    if (!itens.length) { res.obs = 'Sem lançamentos'; return res; }
+    itens.sort((p, q) => (p.d < q.d ? -1 : p.d > q.d ? 1 : 0));
+    res.de = itens[0].d; res.ate = itens[itens.length - 1].d;
+    res.soma = r2(itens.reduce((s, l) => s + l.v, 0));
+    res.entradas = r2(itens.filter(l => l.v > 0).reduce((s, l) => s + l.v, 0));
+    res.saidas = r2(itens.filter(l => l.v < 0).reduce((s, l) => s + l.v, 0));
+    const led = t.match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|$)/i);
+    if (led && contas.size === 1 && tag(led[1], 'BALAMT') !== '') {
+      res.saldoFinal = r2(num(tag(led[1], 'BALAMT')));
+      res.saldoInicial = r2(res.saldoFinal - res.soma);
+    }
+    // o OFX traz só o saldo final: não há saldo linha a linha para conferir
+    res.dias = {};
+    for (const l of itens) (res.dias[l.d] || (res.dias[l.d] = { n: 0, ok: true, prov: false, sc: true })).n++;
+    return res;
+  }
+
   /* ---------- ordem de reconhecimento (a mesma da planilha) ---------- */
   function reconhecer(a) {
     if (!a || !a.length) return Object.assign(vazio('desconhecido', 'Não reconhecido'), { obs: 'Arquivo vazio' });
@@ -270,10 +353,14 @@
 
   function ler(XLSX, u8) {
     let a;
-    try { a = abrir(XLSX, u8); }
+    try {
+      const t = texto(u8);
+      if (t !== null && /<OFX>|OFXHEADER/i.test(t.slice(0, 5000))) return lerOFX(t);
+      a = abrir(XLSX, u8);
+    }
     catch (e) { return Object.assign(vazio('desconhecido', 'Não reconhecido'), { obs: 'Não foi possível abrir' }); }
     return reconhecer(a);
   }
 
-  return { ler, reconhecer, abrir, num, dataISO };
+  return { ler, reconhecer, abrir, num, dataISO, linhasDeTexto };
 });

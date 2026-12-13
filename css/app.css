@@ -175,3 +175,6 @@ h1 span{color:var(--verde-m);font-weight:400}
 .leg .sld{height:0;border:0;border-top:2px solid var(--floresta);width:18px;background:none}
 .lendo{font:400 12.5px var(--mono);color:var(--ink3)}
 [hidden]{display:none!important}
+
+.mapa td.d.sc{background:#C9D3C6;border-color:#B5C2B2}
+.leg .sc{background:#C9D3C6;border-color:#B5C2B2}

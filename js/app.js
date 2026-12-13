@@ -4,6 +4,7 @@
   const EMPRESA = 'Scario';
   const $ = id => document.getElementById(id);
   const estado = { arquivos: [], vistos: new Set() };
+  const PESO = { ok: 4, nb: 3, sc: 2, pr: 1 };
 
   const brl = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const mi = v => {
@@ -81,19 +82,19 @@
     const ext = A.map(a => a.res).filter(r => r.tipo === 'extrato' && r.conta);
     const contas = {};
     for (const r of ext) {
-      const c = contas[r.conta] || (contas[r.conta] = { ult: null, fecha: true, dias: {} });
-      if (r.fecha === false) c.fecha = false;
+      const c = contas[r.conta] || (contas[r.conta] = { ult: null, fecha: null, dias: {} });
+      if (r.fecha === false) c.fecha = false; else if (r.fecha === true && c.fecha === null) c.fecha = true;
       if (r.saldoFinal != null && (!c.ult || r.ate > c.ult.ate || (r.ate === c.ult.ate && r.linhas > c.ult.linhas))) c.ult = r;
       for (const d in r.dias || {}) {
         const x = r.dias[d], atual = c.dias[d];
-        const s = x.prov ? 'pr' : x.ok ? 'ok' : 'nb';
-        if (!atual || s === 'ok' || (s === 'nb' && atual === 'pr')) c.dias[d] = s;
+        const s = x.prov ? 'pr' : x.sc ? 'sc' : x.ok ? 'ok' : 'nb';
+        if (!atual || PESO[s] > PESO[atual]) c.dias[d] = s;
       }
     }
     const nomes = Object.keys(contas).sort();
     const comSaldo = nomes.filter(n => contas[n].ult);
     $('kCaixa').textContent = comSaldo.length ? mi(comSaldo.reduce((s, n) => s + contas[n].ult.saldoFinal, 0)) : '—';
-    $('kSaldo').textContent = nomes.length ? nomes.filter(n => contas[n].fecha).length + ' / ' + nomes.length : '—';
+    $('kSaldo').textContent = nomes.length ? nomes.filter(n => contas[n].fecha === true).length + ' / ' + nomes.length : '—';
     const ultimo = comSaldo.length ? comSaldo.map(n => contas[n].ult.ate).sort()[0] : '';
     $('kUltimo').textContent = dma(ultimo);
 
