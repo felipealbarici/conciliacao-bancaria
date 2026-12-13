@@ -17,3 +17,15 @@ Formatos lidos: `.xls`, `.xlsx`, HTML salvo como `.xls`, `.csv` e `.txt` (separa
 Nesta fase os arquivos são lidos no navegador de quem importa. Nada é enviado nem gravado.
 
 Este repositório guarda só código. Extratos, relatórios e planilhas nunca entram aqui (ver `.gitignore`).
+
+## Gravação (Supabase)
+
+- `sql/001_base.sql` — tabelas, permissões por linha (RLS) e funções. Multiempresa: cada pessoa só vê as empresas em que o e-mail dela está em `acessos`. O valor, a data, a conta e o histórico gravados nunca mudam; o que sai de uma importação fica inativo, com a importação que o tirou, e a última importação pode ser desfeita.
+- `js/carga.js` — o que cada arquivo acrescenta e o que tira da base (regras da planilha v4.9: dia mais completo troca, continuação soma, provisório só até chegar o definitivo, relatório do ERP é foto que substitui o período, liquidadas somam).
+- `js/gravar.js` — grava arquivo por arquivo, na ordem da planilha (extratos, depois relatórios pela data).
+- `js/config.js` — endereço do projeto e a chave **pública**. A chave secreta não entra no repositório.
+- O cadastro de cada empresa (contas, parâmetros) e os gabaritos ficam fora do repositório.
+
+Testes:
+- `node testes/carga_contra_planilha.js <pasta> <base_v49.json> <config.json>` — a carga, sem banco, contra a base gravada na planilha.
+- `PGLITE=<pasta do pacote @electric-sql/pglite> node testes/gravar_banco_local.mjs <pasta> <base_v49.json> <config.json>` — a gravação completa num Postgres local com as mesmas tabelas e permissões: grava, regrava, desfaz e confere as travas.

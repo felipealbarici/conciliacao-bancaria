@@ -12,6 +12,22 @@
 </head>
 <body>
 <div class="fundo"></div>
+<div class="login" id="login" hidden>
+  <form class="caixa-login" id="fLogin" autocomplete="on">
+    <svg viewBox="40 20 440 180" role="img" aria-label="Northbearing &amp; Company">
+      <g transform="translate(240,24)"><line x1="20" y1="4" x2="20" y2="60" stroke="#142219" stroke-width="0.9"/><path d="M20 6 L23 13 L20 20 L17 13 Z" fill="#A8662B"/><line x1="12" y1="60" x2="28" y2="60" stroke="#142219" stroke-width="0.9"/><line x1="15" y1="36" x2="25" y2="36" stroke="#142219" stroke-width="0.7"/></g>
+      <text x="260" y="152" text-anchor="middle" font-family="Cormorant Garamond, Garamond, serif" font-weight="500" font-size="44" textLength="384" lengthAdjust="spacing" fill="#142219">NORTHBEARING</text>
+      <text x="260" y="186" text-anchor="middle" font-family="Cormorant Garamond, Garamond, serif" font-size="18" textLength="150" lengthAdjust="spacing" fill="#6E6A57">&amp; COMPANY</text>
+    </svg>
+    <div class="lt">Conciliação · <span id="lEmpresa"></span></div>
+    <label id="cEmail">E-mail<input type="email" id="lEmail" autocomplete="username"></label>
+    <label id="cSenha">Senha<input type="password" id="lSenha" autocomplete="current-password"></label>
+    <label id="cNova" hidden>Nova senha<input type="password" id="lNova" autocomplete="new-password" minlength="8"></label>
+    <div class="erro" id="lErro"></div>
+    <button class="btn principal" type="submit" id="lEntrar">Entrar</button>
+    <button class="link" type="button" id="lEsqueci">Esqueci a senha</button>
+  </form>
+</div>
 <div class="app">
 
   <aside class="lado">
@@ -30,7 +46,7 @@
       <a class="depois"><span>Regras e cadastros</span></a>
       <a class="depois"><span>Fechamento</span></a>
     </nav>
-    <div class="pe"><b>Usuário</b>—</div>
+    <div class="pe"><b>Usuário</b><span id="usuario">—</span><button class="link" type="button" id="btSair" hidden>Sair</button></div>
   </aside>
 
   <main class="conteudo"><div class="dentro">
@@ -103,7 +119,7 @@
     <section class="painel">
       <div class="pt"><h2>Conferência</h2></div>
       <div class="pc">
-        <div class="colunas"><span>Arquivo</span><span>Tipo</span><span>Conta</span><span>Período</span><span class="n">Linhas</span><span class="n">Soma</span><span>Saldo</span></div>
+        <div class="colunas"><span>Arquivo</span><span>Tipo</span><span>Conta</span><span>Período</span><span class="n">Linhas</span><span class="n">Soma</span><span>Saldo</span><span>Base</span></div>
         <div id="conferencia"><div class="vazio" style="margin-top:8px">—</div></div>
         <div class="rodape">
           <span class="esp"></span>
@@ -129,13 +145,20 @@
 
     <section class="painel">
       <div class="pt"><h2>Histórico</h2></div>
-      <div class="pc"><div class="vazio">—</div></div>
+      <div class="pc">
+        <div class="colunas hist"><span>Quando</span><span>Arquivo</span><span>Tipo</span><span>Conta</span><span>Período</span><span class="n">Novos</span><span class="n">Saíram</span><span>Quem</span><span></span></div>
+        <div id="historico"><div class="vazio" style="margin-top:8px">—</div></div>
+      </div>
     </section>
 
   </div></main>
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/config.js"></script>
 <script src="js/leitores.js"></script>
+<script src="js/carga.js"></script>
+<script src="js/gravar.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

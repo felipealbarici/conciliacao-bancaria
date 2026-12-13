@@ -150,7 +150,7 @@ h1 span{color:var(--verde-m);font-weight:400}
 .vazio{border-radius:9px}
 
 /* ---------- conferência com dados ---------- */
-.colunas,.linha{grid-template-columns:minmax(0,2.6fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr) 76px minmax(0,1.3fr) minmax(0,1fr)}
+.colunas,.linha{grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.1fr) 72px minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.3fr)}
 .linha{font-size:13.5px;color:var(--ink)}
 .linha>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .linha .n{font:400 12.5px var(--mono);text-align:right}
@@ -178,3 +178,28 @@ h1 span{color:var(--verde-m);font-weight:400}
 
 .mapa td.d.sc{background:#C9D3C6;border-color:#B5C2B2}
 .leg .sc{background:#C9D3C6;border-color:#B5C2B2}
+
+/* base: o que a gravação fez com cada arquivo */
+.selo.ig{color:var(--ink3)}
+.selo.er{color:#8A4F1C;border-color:rgba(168,102,43,.6);background:#FBF3E8}.selo.er::before{background:var(--acc)}
+/* histórico */
+.colunas.hist,.linha.hist{grid-template-columns:96px minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.1fr) 70px 70px minmax(0,1.5fr) 104px}
+.linha.hist.desfeita{opacity:.55}
+.linha.hist .btn{height:30px;padding:0 12px;font-size:12.5px}
+/* login */
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(1200px 600px at 30% 10%,#FDFCF9,#ECE7DC)}
+.login[hidden]{display:none}
+.caixa-login{width:min(380px,calc(100vw - 32px));display:grid;gap:14px;padding:30px 30px 24px;border-radius:14px;border:1px solid rgba(20,34,25,.14);
+  background:linear-gradient(180deg,#FFFFFF,#F8F5EF);box-shadow:0 1px 0 #fff inset,0 2px 6px rgba(20,34,25,.08),0 30px 60px -30px rgba(20,34,25,.45)}
+.caixa-login svg{width:190px;height:auto;justify-self:center;margin-bottom:2px}
+.caixa-login .lt{text-align:center;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--verde-m);margin-bottom:6px}
+.caixa-login label{display:grid;gap:6px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--verde-m)}
+.caixa-login label[hidden]{display:none}
+.caixa-login input{height:42px;padding:0 12px;border-radius:9px;border:1px solid rgba(20,34,25,.22);background:#fff;font:400 15px var(--sans);color:var(--ink);
+  letter-spacing:0;text-transform:none;box-shadow:0 1px 2px rgba(20,34,25,.06) inset}
+.caixa-login input:focus{outline:2px solid rgba(79,110,92,.45);outline-offset:1px}
+.caixa-login .btn{justify-content:center;margin-top:4px}
+.caixa-login .erro{min-height:18px;font-size:13px;color:#8A4F1C}
+.link{background:none;border:0;padding:0;color:var(--verde-m);font:500 12.5px var(--sans);cursor:pointer;justify-self:center;text-decoration:underline;text-underline-offset:3px}
+.pe .link{display:block;margin-top:6px;color:var(--ink3);justify-self:start}
+.pe span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
