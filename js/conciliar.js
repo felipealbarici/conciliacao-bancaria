@@ -195,7 +195,9 @@
   /* sugestão = o que a regra aceitaria fora do mesmo dia: mesmo movimento, cartão só com cartão, até 5 dias, e
      valor igual ao centavo ou, dentro da tolerância, com o nome do título no histórico do banco */
   function serve(l, t) {
-    if ((t.mov === 'Entrada') !== (l.v > 0) || Math.abs(t.dia - l.dia) > 5 || !Motor.meioConfere(l.h, l.v, t.tipo)) return null;
+    // janela de sugestão = Plano e regras W12 da v4.9 ("dias para sugerir um título pago fora do dia"; só sugere)
+    const dias = st.ent.plano && st.ent.plano.tol && st.ent.plano.tol.dias != null ? +st.ent.plano.tol.dias : 7;
+    if ((t.mov === 'Entrada') !== (l.v > 0) || Math.abs(t.dia - l.dia) > dias || !Motor.meioConfere(l.h, l.v, t.tipo)) return null;
     const dif = Math.abs(Math.abs(l.v) - t.v);
     if (dif < 0.005) return { d: 0, dd: Math.abs(t.dia - l.dia) };
     const tol = (st.ent.plano && st.ent.plano.tol) || {};

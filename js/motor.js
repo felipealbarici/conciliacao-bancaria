@@ -13,7 +13,7 @@
      lan[i] = { id, conta, d:'aaaa-mm-dd', h, doc, v, saldo }                       (na ordem da base)
      tit[t] = { id, tipo, d, doc, nome, hist, cj, cob, plano, v, mov:'Entrada'|'Saída' }
      plano  = { linhas:[[ordem,nome,fluxo]], contas:[[numero,nome,centro]], contaJ:[[codJacsys,contaBanco]],
-                depara:[[prefixo,linha]], feriados:['aaaa-mm-dd'], tol:{ pct, min, lote, cent },
+                depara:[[prefixo,linha,o que é]], feriados:[['aaaa-mm-dd',nome]], tol:{ pct, min, lote, cent, dias },
                 regras:[[padrao, vale, conta, linha, centro, sozinho('Sim'|'Não'), para]],
                 aprendido:[[chave, mov, conta, linha, centro, em, quem]] }
      decisoes = Map(lan.id -> { dec, tid, lmao, cmao, por, em, obs })
@@ -88,7 +88,7 @@
     const ordemNome = o => { let r = ''; for (const [n, ord] of linOrdem) if (ord === o) { r = n; break; } return r; };
     const centroConta = new Map((plano.contas || []).map(c => [c[1], c[2]]));
     const contaJ = new Map((plano.contaJ || []).map(c => [String(c[0]).trim(), String(c[1]).trim()]));
-    const feriados = new Set((plano.feriados || []).map(serial));
+    const feriados = new Set((plano.feriados || []).map(f => serial(Array.isArray(f) ? f[0] : f))); // ['aaaa-mm-dd'] ou [['aaaa-mm-dd', nome]]
     const depara = (plano.depara || []).map(([p, l]) => [String(p), l]);
     const regras = (plano.regras || []).map(r => ({ re: new RegExp(r[0], 'i'), vale: r[1] || 'Entrada e saída', conta: r[2] || '', lin: r[3], cen: r[4] || '', soz: r[5], para: r[6] || '' }));
     const apr = new Map((plano.aprendido || []).map(a => [a[0] + '|' + a[1] + '|' + a[2], { lin: a[3], cen: a[4], em: a[5], quem: a[6] }]));
