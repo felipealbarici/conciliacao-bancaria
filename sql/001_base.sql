@@ -254,33 +254,48 @@ begin
 end $$;
 
 -- ---------- leituras da base ativa (uma resposta só, sem o limite de linhas da API) ----------
+-- o acesso é conferido uma vez, no começo (por linha, a leitura de 13 mil títulos passava dos 8 s da API)
 create or replace function public.base_lancamentos(p_empresa bigint, p_conta text) returns jsonb
-language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_array(id, data, historico, documento, valor, saldo, provisorio, linha_arquivo) order by id), '[]'::jsonb)
+language plpgsql stable security definer set search_path = public set work_mem = '64MB' as $$
+declare r jsonb;
+begin
+  if not tem_acesso(p_empresa) then return '[]'::jsonb; end if;
+  select coalesce(jsonb_agg(jsonb_build_array(id, data, historico, documento, valor, saldo, provisorio, linha_arquivo) order by id), '[]'::jsonb) into r
     from lancamentos
-   where empresa_id = p_empresa and conta = p_conta and ativo and tem_acesso(p_empresa)
-$$;
+   where empresa_id = p_empresa and conta = p_conta and ativo;
+  return r;
+end $$;
 
 create or replace function public.base_titulos(p_empresa bigint, p_tipos text[]) returns jsonb
-language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_array(id, tipo, chave, data, valor) order by id), '[]'::jsonb)
+language plpgsql stable security definer set search_path = public set work_mem = '64MB' as $$
+declare r jsonb;
+begin
+  if not tem_acesso(p_empresa) then return '[]'::jsonb; end if;
+  select coalesce(jsonb_agg(jsonb_build_array(id, tipo, chave, data, valor) order by id), '[]'::jsonb) into r
     from titulos
-   where empresa_id = p_empresa and tipo = any (p_tipos) and ativo and tem_acesso(p_empresa)
-$$;
+   where empresa_id = p_empresa and tipo = any (p_tipos) and ativo;
+  return r;
+end $$;
 
 create or replace function public.inicio_extratos(p_empresa bigint) returns date
-language sql stable security definer set search_path = public as $$
-  select min(data) from lancamentos where empresa_id = p_empresa and ativo and tem_acesso(p_empresa)
-$$;
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not tem_acesso(p_empresa) then return null; end if;
+  return (select min(data) from lancamentos where empresa_id = p_empresa and ativo);
+end $$;
 
 -- extratos do último mês com movimento, para o painel e o mapa conta x dia
 create or replace function public.extratos_mes(p_empresa bigint) returns jsonb
-language sql stable security definer set search_path = public as $$
-  with m as (select date_trunc('month', max(data))::date as ini from lancamentos where empresa_id = p_empresa and ativo and tem_acesso(p_empresa))
-  select coalesce(jsonb_agg(jsonb_build_array(l.conta, l.data, l.valor, l.saldo, l.provisorio) order by l.conta, l.data, l.id), '[]'::jsonb)
-    from lancamentos l, m
-   where l.empresa_id = p_empresa and l.ativo and l.data >= m.ini - 1 and tem_acesso(p_empresa)
-$$;
+language plpgsql stable security definer set search_path = public set work_mem = '64MB' as $$
+declare v_ini date; r jsonb;
+begin
+  if not tem_acesso(p_empresa) then return '[]'::jsonb; end if;
+  select date_trunc('month', max(data))::date into v_ini from lancamentos where empresa_id = p_empresa and ativo;
+  select coalesce(jsonb_agg(jsonb_build_array(l.conta, l.data, l.valor, l.saldo, l.provisorio) order by l.conta, l.data, l.id), '[]'::jsonb) into r
+    from lancamentos l
+   where l.empresa_id = p_empresa and l.ativo and l.data >= v_ini - 1;
+  return r;
+end $$;
 
 revoke all on function public.tem_acesso(bigint), public.abrir_importacao(jsonb),
   public.fechar_importacao(bigint, bigint[], bigint[], int, int), public.cancelar_importacao(bigint),
