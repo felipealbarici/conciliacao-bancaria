@@ -69,8 +69,8 @@
 
     // ---- fluxo dia a dia
     const dias = O.dias, R0 = O.realizado, P0 = O.projetado;
-    let h = '<table class="fx"><thead><tr><th class="c1">De ' + ddmm(dias[0].d) + ' a ' + ddmmaa(dias[dias.length - 1].d) + '</th><th class="c2 n">Realizado no mês</th><th class="c3 n">Projetado 90 dias</th>';
-    for (const c of dias) { const w = new Date(c.d + 'T12:00:00Z').getUTCDay(); h += '<th class="n' + (c.real ? '' : ' pj') + (w === 0 || w === 6 ? ' fds' : '') + '">' + ddmm(c.d) + '<small>' + SEM[w] + ' · ' + (c.real ? 'real' : 'proj') + '</small></th>'; }
+    let h = '<table class="fx"><thead><tr><th class="c1">De ' + ddmm(dias[0].d) + ' a ' + ddmmaa(dias[dias.length - 1].d) + '</th><th class="c2 n">Realizado<br>no mês</th><th class="c3 n">Projetado<br>90 dias</th>';
+    for (const c of dias) { const w = new Date(c.d + 'T12:00:00Z').getUTCDay(); h += '<th class="n' + (c.real ? '' : ' pj') + (w === 0 || w === 6 ? ' fds' : '') + '">' + ddmm(c.d) + '<small>' + SEM[w] + (c.real ? '' : ' · proj') + '</small></th>'; }
     h += '</tr></thead><tbody>';
     const linhaFx = (rot, f, cls, clicavel) => {
       let r = '<tr class="' + (cls || '') + '"><th class="c1">' + rot + '</th>' + td(f(R0, true), 'c2') + td(f(P0, false), 'c3');

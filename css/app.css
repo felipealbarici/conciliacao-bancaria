@@ -273,9 +273,13 @@ h1 span{color:var(--verde-m);font-weight:400}
 .fx th,.fx td{padding:6px 9px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
 .fx thead th{position:sticky;top:0;z-index:2;font:600 10.5px var(--mono);letter-spacing:.06em;color:var(--verde-m);border-bottom:1px solid var(--line2);vertical-align:bottom}
 .fx thead th small{display:block;font:400 10px var(--mono);letter-spacing:0;color:var(--mute);text-transform:none}
-.fx .c1{position:sticky;left:0;z-index:1;min-width:360px;max-width:360px;overflow:hidden;text-overflow:ellipsis;text-align:left;font:400 13px var(--sans)}
-.fx .c2{position:sticky;left:360px;z-index:1;min-width:118px;background:#F6F3EC}
-.fx .c3{position:sticky;left:478px;z-index:1;min-width:118px;background:#F6F3EC;border-right:1px solid var(--line2)}
+/* nomes e totais travados à esquerda; dias rolam */
+.fx .c1{position:sticky;left:0;z-index:1;width:230px;min-width:230px;max-width:230px;white-space:normal;line-height:1.25;text-align:left;font:400 12.5px var(--sans)}
+.fx .c2{position:sticky;left:230px;z-index:1;width:110px;min-width:110px;max-width:110px;background:#F6F3EC;box-sizing:border-box}
+.fx .c3{position:sticky;left:340px;z-index:1;width:110px;min-width:110px;max-width:110px;background:#F6F3EC;border-right:1px solid var(--line2);box-sizing:border-box}
+.fx td.n,.fx th.n{padding-left:6px;padding-right:7px}
+.fx tbody td.n{font-size:12px}
+.fx-grade{max-height:calc(100vh - 150px)}
 .fx thead .c1,.fx thead .c2,.fx thead .c3{z-index:3}
 .fx td.pj,.fx th.pj{background:#F7F5EF;color:var(--ink2)}
 .fx th.fds{color:var(--mute)}

@@ -245,6 +245,7 @@
     $('kUltimo').textContent = dma(comSaldo.length ? comSaldo.map(n => contas[n].ultD).sort()[0] : '');
     $('periodo').textContent = 'PERÍODO · ' + (fimGeral ? fimGeral.slice(5, 7) + '/' + fimGeral.slice(0, 4) : '—');
     mapa(nomes, contas, fimGeral);
+    if (window.PainelCurva) PainelCurva.desenhar();
   }
 
   function mapa(nomes, contas, fim) {
