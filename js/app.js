@@ -103,10 +103,11 @@
 
   /* ---------- telas do menu ---------- */
   function tela() {
-    const t = location.hash === '#conciliar' ? 'conciliar' : 'painel';
-    $('vPainel').hidden = t !== 'painel'; $('vConciliar').hidden = t !== 'conciliar';
+    const t = location.hash === '#conciliar' ? 'conciliar' : location.hash === '#fluxo' ? 'fluxo' : 'painel';
+    $('vPainel').hidden = t !== 'painel'; $('vConciliar').hidden = t !== 'conciliar'; $('vFluxo').hidden = t !== 'fluxo';
     document.querySelectorAll('.nav a[data-tela]').forEach(a => a.classList.toggle('atual', a.dataset.tela === t));
     if (t === 'conciliar' && db.empresa && window.Conciliar) Conciliar.abrir();
+    if (t === 'fluxo' && db.empresa && window.Fluxo && Fluxo.tela) Fluxo.tela.abrir();
   }
   window.addEventListener('hashchange', tela);
 

@@ -19,8 +19,12 @@
   const serialDia = iso => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 
   /* ---------- base ---------- */
-  async function carregar() {
-    if (st.carregando) return;
+  function carregar() {
+    if (st.promessa) return st.promessa;
+    st.promessa = carregar0().finally(() => { st.promessa = null; });
+    return st.promessa;
+  }
+  async function carregar0() {
     st.carregando = true; $('cLendo').textContent = 'Lendo a base';
     try {
       const { sb, db, rpc } = A();
@@ -249,6 +253,8 @@
 
   window.Conciliar = {
     abrir() { $('cOlho').textContent = $('olho').textContent; if (!st.carregado) carregar(); else desenhar(); },
-    invalidar() { st.carregado = false; if (!$('vConciliar').hidden) carregar(); }
+    invalidar() { st.carregado = false; if (!$('vConciliar').hidden) carregar(); if (window.Fluxo && Fluxo.tela) Fluxo.tela.invalidar(); },
+    // a mesma base e o mesmo resultado do motor que a tela Conciliar usa (Fluxo de caixa lê daqui)
+    async dados() { if (!st.carregado) await carregar(); if (!st.carregado) throw new Error('Não consegui ler a base'); return { ent: st.ent, R: st.R }; }
   };
 })();

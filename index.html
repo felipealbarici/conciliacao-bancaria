@@ -42,7 +42,7 @@
     <nav class="nav">
       <a class="atual" href="#painel" data-tela="painel"><span>Painel</span></a>
       <a href="#conciliar" data-tela="conciliar"><span>Conciliar</span></a>
-      <a class="depois"><span>Fluxo de caixa</span></a>
+      <a href="#fluxo" data-tela="fluxo"><span>Fluxo de caixa</span></a>
       <a class="depois"><span>Regras e cadastros</span></a>
       <a class="depois"><span>Fechamento</span></a>
     </nav>
@@ -179,6 +179,35 @@
         <div class="rodape"><span class="esp"></span><button class="btn" id="cMais" hidden>Mais</button></div>
       </div>
     </section>
+  </div>
+
+  <div class="dentro" id="vFluxo" hidden>
+    <div class="cab">
+      <div><div class="olho" id="fOlho"></div><h1>Fluxo de caixa</h1></div>
+      <span class="esp"></span>
+      <span class="lendo" id="fLendo"></span>
+      <label class="campo sel">Dia<input id="fDia" type="date"></label>
+      <button class="btn" id="fHoje" title="Volta para o último dia com extrato">Último extrato</button>
+      <span class="fx-ult" id="fUlt"></span>
+      <button class="btn" id="fAtualizar">Atualizar</button>
+    </div>
+    <a class="fx-msg" id="fMsg" href="#conciliar"></a>
+    <section class="painel">
+      <div class="pt"><h2>O que tinha para receber e pagar, e o que aconteceu</h2></div>
+      <div class="pc" id="fResumo"><div class="vazio">—</div></div>
+    </section>
+    <section class="painel">
+      <div class="pt"><h2>Fluxo dia a dia: o mês até o dia (realizado) e os próximos 90 dias (projetado pelos títulos)</h2></div>
+      <div class="pc"><div class="fx-grade" id="fDias"></div><div id="fAberto"></div><p class="fx-nota" id="fNota"></p></div>
+    </section>
+    <section class="painel">
+      <div class="pt"><h2>Saldo por conta no dia</h2></div>
+      <div class="pc" id="fContas"></div>
+    </section>
+    <section class="painel">
+      <div class="pt"><h2>Mês a mês: o que aconteceu em cada mês</h2></div>
+      <div class="pc" id="fMeses"></div>
+    </section>
   </div></main>
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
@@ -191,5 +220,7 @@
 <script src="js/motor.js"></script>
 <script src="js/entrada.js"></script>
 <script src="js/conciliar.js"></script>
+<script src="js/fluxo.js"></script>
+<script src="js/fluxo_tela.js"></script>
 </body>
 </html>
