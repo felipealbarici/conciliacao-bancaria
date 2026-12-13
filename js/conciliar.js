@@ -28,22 +28,41 @@
     st.carregando = true; $('cLendo').textContent = 'Lendo a base';
     try {
       const { sb, db, rpc } = A();
-      const [cad, lanRows, decRows] = await Promise.all([
+      // a cópia do navegador vale enquanto a base for a mesma (conc_versao); decisões e cadastro vêm sempre da base
+      const chaveC = 'base:' + db.empresa;
+      const [cad, decRows, ver, copia] = await Promise.all([
         sb.from('cadastro').select('plano').eq('empresa_id', db.empresa).maybeSingle(),
-        rpc('conc_lancamentos', { p_empresa: db.empresa }),
-        rpc('conc_decisoes', { p_empresa: db.empresa })
+        rpc('conc_decisoes', { p_empresa: db.empresa }),
+        rpc('conc_versao', { p_empresa: db.empresa }).catch(() => null),
+        window.Copia ? Copia.ler(chaveC) : null
       ]);
       if (cad.error || !cad.data) throw new Error('Cadastro da empresa não encontrado');
-      const titRows = [];
-      for (let depois = 0; ;) {
-        const pag = await rpc('conc_titulos', { p_empresa: db.empresa, p_depois: depois });
-        titRows.push(...pag);
-        $('cLendo').textContent = 'Lendo a base · ' + titRows.length.toLocaleString('pt-BR') + ' títulos';
-        if (pag.length < 15000) break;
-        depois = pag[pag.length - 1][0];
+      const versao = ver && ver.versao;
+      const valeCopia = !!(versao && copia && copia.versao === versao);
+      let lanRows, titRows;
+      if (valeCopia) { lanRows = copia.lanRows; titRows = copia.titRows; }
+      else {
+        const pLan = rpc('conc_lancamentos', { p_empresa: db.empresa });
+        titRows = [];
+        for (let depois = 0; ;) {
+          const pag = await rpc('conc_titulos', { p_empresa: db.empresa, p_depois: depois });
+          titRows.push(...pag);
+          $('cLendo').textContent = 'Lendo a base · ' + titRows.length.toLocaleString('pt-BR') + ' títulos';
+          if (pag.length < 15000) break;
+          depois = pag[pag.length - 1][0];
+        }
+        lanRows = await pLan;
       }
       const plano = cad.data.plano;
       st.ent = Entrada.montar(lanRows, titRows, db.contas, plano, decRows);
+      // o resultado do motor também fica na cópia, valendo para a mesma base, decisões, cadastro e motor
+      const chaveR = window.Copia && versao ? [versao, Copia.marca(JSON.stringify(decRows)), Copia.marca(JSON.stringify(plano)), Copia.marca(Motor.conciliar.toString())].join('|') : '';
+      st.Rpronto = valeCopia && chaveR && copia.chaveR === chaveR ? copia.R : null;
+      if (window.Copia && versao) {
+        const R = st.Rpronto || Motor.conciliar(st.ent);
+        st.Rpronto = R;
+        if (!valeCopia || copia.chaveR !== chaveR) Copia.gravar(chaveC, { versao, lanRows, titRows, chaveR, R });
+      }
       st.motivos = plano.motivos || ['Outro'];
       st.linhas = (plano.linhas || []).filter(l => l[2] !== 'A conciliar').sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'pt-BR', { numeric: true })).map(l => l[1]);
       const cs = new Set((plano.contas || []).map(c => c[2]).filter(Boolean));
@@ -62,7 +81,8 @@
   }
 
   function rodar(novoMes) {
-    st.R = Motor.conciliar(st.ent);
+    st.R = st.Rpronto || Motor.conciliar(st.ent);
+    st.Rpronto = null;
     const E = st.ent, R = st.R;
     st.lan = E.lan.map((l, i) => Object.assign({}, l, R.lan[i], { dec: E.decisoes.get(l.id) || null, dia: serialDia(l.d) }));
     st.tit = E.tit.map((t, i) => Object.assign({}, t, R.tit[i], { tsit: R.tit[i].sit, dia0: t.d, dia: serialDia(R.tit[i].dia), dv: R.tit[i].dia }));

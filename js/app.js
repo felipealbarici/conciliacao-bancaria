@@ -64,7 +64,7 @@
     $('lErro').textContent = error ? error.message : 'Link enviado para ' + email;
   });
 
-  $('btSair').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  $('btSair').addEventListener('click', async () => { if (window.Copia) Copia.apagar(); await sb.auth.signOut(); location.reload(); });
 
   sb.auth.onAuthStateChange(evt => { if (evt === 'PASSWORD_RECOVERY') { novaSenha = true; telaLogin('nova'); } });
 

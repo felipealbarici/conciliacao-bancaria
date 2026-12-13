@@ -70,14 +70,15 @@
       </div>
     </section>
 
-    <div class="duas">
-      <section class="painel curva">
+    <section class="painel curva">
         <div class="pt"><h2>Saldo dia a dia</h2><span class="esp"></span><span class="lendo" id="curvaLendo"></span></div>
         <div class="pc">
           <div class="leg g"><span><i class="fco"></i>FCO</span><span><i class="fci"></i>FCI</span><span><i class="fcf"></i>FCF</span><span><i class="sld"></i>Saldo</span></div>
-          <svg id="curva" viewBox="0 0 760 250" role="img" aria-label="Saldo dia a dia: fluxo de cada dia (barras) e saldo no fim do dia (linha)"></svg>
+          <svg id="curva" viewBox="0 0 1200 330" role="img" aria-label="Saldo dia a dia: fluxo de cada dia (barras) e saldo no fim do dia (linha)"></svg>
         </div>
       </section>
+
+    <div class="tres">
       <section class="painel">
         <div class="pt"><h2>A receber e a pagar</h2><span class="esp"></span><span class="lendo" id="kPrazo"></span></div>
         <div class="pc lin">
@@ -88,9 +89,6 @@
           <div><span>Último extrato</span><b id="kUltimo">—</b></div>
         </div>
       </section>
-    </div>
-
-    <div class="duas">
       <section class="painel">
         <div class="pt"><h2>Importar</h2><span class="esp"></span><span class="lendo" id="lendo"></span></div>
         <div class="pc">
@@ -188,7 +186,7 @@
     </section>
     <section class="painel">
       <div class="pt"><h2>Fluxo dia a dia: o mês até o dia (realizado) e os próximos 90 dias (projetado pelos títulos)</h2></div>
-      <div class="pc"><div class="fx-grade" id="fDias"></div><div id="fAberto"></div><p class="fx-nota" id="fNota"></p></div>
+      <div class="pc"><div class="fx-topo" id="fTopo"><div></div></div><div class="fx-grade" id="fDias"></div><div id="fAberto"></div><p class="fx-nota" id="fNota"></p></div>
     </section>
     <section class="painel">
       <div class="pt"><h2>Saldo por conta no dia</h2></div>
@@ -235,6 +233,7 @@
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/supabase.js"></script>
+<script src="js/copia.js"></script>
 <script src="js/config.js"></script>
 <script src="js/leitores.js"></script>
 <script src="js/carga.js"></script>

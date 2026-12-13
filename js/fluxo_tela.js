@@ -94,6 +94,9 @@
     h += linhaFx('Entradas ainda pendentes de conciliação', (c, re) => re ? c.pendE : null, 'conf');
     h += linhaFx('Saídas ainda pendentes de conciliação', (c, re) => re ? c.pendS : null, 'conf');
     $('fDias').innerHTML = h + '</tbody></table>';
+    // barra de rolar para os lados também em cima da tabela
+    $('fTopo').firstChild.style.width = $('fDias').scrollWidth + 'px';
+    $('fTopo').scrollLeft = $('fDias').scrollLeft;
     // projeção cobre até onde vão os títulos
     const ta = s.titulosAte, d90 = dias[dias.length - 1].d, fd = x => x ? ddmmaa(x) : 'nenhum título';
     $('fNota').textContent = 'O realizado usa o extrato, cada lançamento na linha que a conciliação deu (o que ainda está pendente fica na linha sugerida; o quanto está pendente aparece nas duas últimas linhas). ' +
@@ -157,6 +160,9 @@
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  let rolando = '';
+  $('fTopo').addEventListener('scroll', () => { if (rolando === 'g') { rolando = ''; return; } rolando = 't'; $('fDias').scrollLeft = $('fTopo').scrollLeft; });
+  $('fDias').addEventListener('scroll', () => { if (rolando === 't') { rolando = ''; return; } rolando = 'g'; $('fTopo').scrollLeft = $('fDias').scrollLeft; });
   $('fDias').addEventListener('click', e => {
     const c = e.target.closest('td[data-d]'); if (!c) return;
     const k = c.dataset.d + '||' + c.dataset.lin;
