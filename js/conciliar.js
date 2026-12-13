@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const A = () => window.App;
   const PAG = 150;
-  const st = { carregado: false, carregando: false, ent: null, R: null, lan: [], tit: [], mes: '', conta: '', busca: '', aba: 'vnc', lim: PAG, aberto: '', linhas: [], centros: [] };
+  const st = { carregado: false, carregando: false, ent: null, R: null, lan: [], tit: [], mes: '', conta: '', busca: '', aba: 'vnc', lim: PAG, aberto: '', linhas: [], centros: [], motivos: [] };
 
   const ABAS = [
     ['vnc', 'Valor não confere'], ['bst', 'Banco sem título'], ['tsb', 'Título sem banco'],
@@ -40,6 +40,7 @@
       }
       const plano = cad.data.plano;
       st.ent = Entrada.montar(lanRows, titRows, db.contas, plano, decRows);
+      st.motivos = plano.motivos || ['Outro'];
       st.linhas = (plano.linhas || []).filter(l => l[2] !== 'A conciliar').sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'pt-BR', { numeric: true })).map(l => l[1]);
       const cs = new Set((plano.contas || []).map(c => c[2]).filter(Boolean));
       for (const r of plano.regras || []) if (r[4]) cs.add(r[4]);
@@ -94,9 +95,14 @@
   /* ---------- tela ---------- */
   function desenhar() {
     if (!st.carregado) return;
-    const L = st.lan.filter(noFiltroL), soma = arr => arr.reduce((s, l) => s + Math.abs(l.v), 0);
+    const L = st.lan.filter(noFiltroL);
     const k = [L.filter(l => l.grp === 'Conciliado com título'), L.filter(l => l.grp === 'Classificado sem título'), L.filter(l => l.grp === 'Pendente')];
-    k.forEach((arr, i) => { $('cK' + (i + 1)).textContent = A().inteiro(arr.length); $('cQ' + (i + 1)).textContent = A().mi(soma(arr)); });
+    k.forEach((arr, i) => {
+      let e = 0, sd = 0, ec = 0;
+      for (const l of arr) { if (l.flx === 'Movimento entre contas') ec += Math.abs(l.v); else if (l.v > 0) e += l.v; else sd -= l.v; }
+      $('cK' + (i + 1)).textContent = A().inteiro(arr.length);
+      $('cQ' + (i + 1)).innerHTML = '<span>Entradas ' + A().mi(e) + '</span><span>Saídas ' + A().mi(sd) + '</span>' + (ec ? '<span>Entre contas ' + A().mi(ec) + '</span>' : '');
+    });
     const T = st.tit.filter(t => t.tsit === 'Título sem banco' && noFiltroT(t));
     $('cK4').textContent = A().inteiro(T.length); $('cQ4').textContent = A().mi(T.reduce((s, t) => s + t.v, 0));
 
@@ -119,7 +125,7 @@
 
   function linhaLan(l) {
     const esc = A().esc, ab = st.aberto === 'L' + l.id;
-    const com = l.dec ? 'À mão · ' + l.dec.dec : l.nota || l.sit;
+    const com = l.dec ? 'À mão · ' + l.dec.dec + (l.dec.obs ? ' · ' + l.dec.obs : '') : l.nota || l.sit;
     return '<div class="linha conc' + (ab ? ' aberta' : '') + '" data-l="' + esc(l.id) + '">' +
       '<div class="mono">' + ddmm(l.d) + '</div><div>' + esc(l.conta) + '</div><div title="' + esc(l.h) + '">' + esc(l.h) + '</div>' +
       '<div class="n">' + valor(l.v) + '</div><div class="nota" title="' + esc(com) + '">' + esc(com) + '</div><div>' + esc(l.lin === 'A conciliar' ? '' : l.lin) + '</div></div>' +
@@ -134,6 +140,8 @@
       (ab ? detalheTit(t) : '');
   }
 
+  const campoMotivo = obrig => '<div class="acao"><label class="campo sel' + (obrig ? ' obrig' : '') + '">Motivo<select data-campo="mot"><option value=""></option>' + opcoes(st.motivos, '') + '</select></label>' +
+    '<label class="campo obs">Observação<input data-campo="obs" type="text" maxlength="300"></label></div>';
   const opcoes = (lista, atual) => lista.map(n => '<option' + (n === atual ? ' selected' : '') + '>' + A().esc(n) + '</option>').join('');
   const campoClassificar = l => '<div class="acao"><label class="campo sel">Linha do caixa<select data-campo="lin">' + opcoes(st.linhas, l.lin) + '</select></label>' +
     '<label class="campo sel">Centro<select data-campo="cen">' + opcoes(st.centros, l.cen) + '</select></label>' +
@@ -144,24 +152,24 @@
     let h = '<div class="detalhe" data-l="' + esc(l.id) + '">';
     h += '<div class="info"><span>' + esc(l.sit) + '</span>' + (l.nota ? '<span>' + esc(l.nota) + '</span>' : '') +
       (l.dif ? '<span>Diferença ' + valor(l.dif) + '</span>' : '') +
-      (l.dec ? '<span>' + esc(l.dec.por) + ' · ' + esc(A().quando(l.dec.em) || l.dec.em) + '</span>' : '') + '</div>';
+      (l.dec ? '<span>' + esc(l.dec.por) + ' · ' + esc(A().quando(l.dec.em) || l.dec.em) + '</span>' + (l.dec.obs ? '<span>' + esc(l.dec.obs) + '</span>' : '') : '') + '</div>';
     if (l.dec) {
       h += '<div class="acao"><button class="btn" data-faz="desfazer">Desfazer</button></div>';
     } else if (l.sit.slice(0, 17) === 'Valor não confere') {
-      h += '<div class="acao"><button class="btn principal" data-faz="aceitar">Aceitar diferença</button><button class="btn" data-faz="separar">Separar</button></div>';
+      h += campoMotivo(true) + '<div class="acao"><button class="btn principal" data-faz="aceitar">Aceitar diferença</button><button class="btn" data-faz="separar">Separar</button></div>';
     } else if (l.sit === 'Banco sem título') {
-      h += campoClassificar(l);
+      h += campoMotivo(false) + campoClassificar(l);
       const cand = [];
       for (const t of st.tit) { if (t.tsit !== 'Título sem banco') continue; const s = serve(l, t); if (s) cand.push(Object.assign({ t }, s)); }
       cand.sort((a, b) => a.d - b.d || a.dd - b.dd); cand.length = Math.min(cand.length, 6);
       if (cand.length) h += '<div class="cand"><div class="sub">Títulos sem banco</div>' + cand.map(({ t, d }) =>
         '<div class="opc"><span class="mono">' + ddmm(t.dv) + '</span><span>' + esc(t.tipo) + '</span><span title="' + esc(t.nome) + '">' + esc(t.doc + ' · ' + t.nome) + '</span>' +
         '<span class="n">' + A().brl(t.v) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
-        '<button class="btn" data-faz="casar" data-tid="' + esc(t.id) + '">Casar</button></div>').join('') + '</div>';
+        '<button class="btn" data-faz="casar" data-tid="' + esc(t.id) + '" data-dif="' + d.toFixed(2) + '">Casar</button></div>').join('') + '</div>';
     } else if (l.tid && !l.par) {
       h += '<div class="acao"><button class="btn" data-faz="separar">Separar</button></div>';
     } else if (l.grp === 'Classificado sem título') {
-      h += campoClassificar(l);
+      h += campoMotivo(false) + campoClassificar(l);
     }
     return h + '</div>';
   }
@@ -173,10 +181,10 @@
     const cand = [];
     for (const l of st.lan) { if (l.sit !== 'Banco sem título' || l.dec) continue; const s = serve(l, t); if (s) cand.push(Object.assign({ l }, s)); }
     cand.sort((a, b) => a.d - b.d || a.dd - b.dd); cand.length = Math.min(cand.length, 6);
-    if (cand.length) h += '<div class="cand"><div class="sub">Banco sem título</div>' + cand.map(({ l, d }) =>
+    if (cand.length) h += campoMotivo(false) + '<div class="cand"><div class="sub">Banco sem título</div>' + cand.map(({ l, d }) =>
       '<div class="opc"><span class="mono">' + ddmm(l.d) + '</span><span>' + esc(l.conta) + '</span><span title="' + esc(l.h) + '">' + esc(l.h) + '</span>' +
       '<span class="n">' + A().brl(Math.abs(l.v)) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
-      '<button class="btn" data-faz="casar-l" data-lid="' + esc(l.id) + '">Casar</button></div>').join('') + '</div>';
+      '<button class="btn" data-faz="casar-l" data-lid="' + esc(l.id) + '" data-dif="' + d.toFixed(2) + '">Casar</button></div>').join('') + '</div>';
     return h + '</div>';
   }
 
@@ -198,7 +206,7 @@
     try {
       if (d === null) { await rpc('desfazer_decisao', { p_empresa: db.empresa, p_chave: chave }); st.ent.decisoes.delete(chave); }
       else {
-        await rpc('decidir', { p_empresa: db.empresa, p: { chave_lan: chave, dec: d.dec, tid: d.tid || '', linha: d.lmao || '', centro: d.cmao || '' } });
+        await rpc('decidir', { p_empresa: db.empresa, p: { chave_lan: chave, dec: d.dec, tid: d.tid || '', linha: d.lmao || '', centro: d.cmao || '', obs: d.obs || '' } });
         st.ent.decisoes.set(chave, Object.assign({ obs: '', por: $('usuario').textContent, em: new Date().toISOString() }, d));
       }
       st.aberto = '';
@@ -210,18 +218,23 @@
   $('cLista').addEventListener('click', e => {
     const b = e.target.closest('[data-faz]');
     if (b) {
-      const det = b.closest('.detalhe');
-      if (b.dataset.faz === 'casar-l') return decidir(b.dataset.lid, { dec: 'Casado à mão', tid: det.dataset.t });
+      const det = b.closest('.detalhe'), f = b.dataset.faz;
+      const mot = det.querySelector('[data-campo=mot]'), ob = det.querySelector('[data-campo=obs]');
+      const motivo = mot ? mot.value : '', texto = ob ? ob.value.trim() : '';
+      const obs = (motivo ? 'Motivo: ' + motivo : '') + (texto ? (motivo ? ' | ' : '') + texto : '');
+      // diferença de valor só grava com motivo (como na planilha)
+      const exige = f === 'aceitar' || ((f === 'casar' || f === 'casar-l') && +b.dataset.dif > 0.004);
+      if (exige && !motivo) { mot.closest('.campo').classList.add('falta'); mot.focus(); return; }
+      if (f === 'casar-l') return decidir(b.dataset.lid, { dec: 'Casado à mão', tid: det.dataset.t, obs });
       const l = st.lan.find(x => x.id === det.dataset.l); if (!l) return;
-      const f = b.dataset.faz;
       if (f === 'desfazer') return decidir(l.id, null);
-      if (f === 'aceitar') return decidir(l.id, { dec: 'Diferença aceita', tid: l.tid });
-      if (f === 'separar') return decidir(l.id, { dec: 'Separado de: ' + l.tid, tid: l.tid });
-      if (f === 'casar') return decidir(l.id, { dec: 'Casado à mão', tid: b.dataset.tid });
-      if (f === 'classificar') return decidir(l.id, { dec: 'Classificado à mão', lmao: det.querySelector('[data-campo=lin]').value, cmao: det.querySelector('[data-campo=cen]').value });
+      if (f === 'aceitar') return decidir(l.id, { dec: 'Diferença aceita', tid: l.tid, obs });
+      if (f === 'separar') return decidir(l.id, { dec: 'Separado de: ' + l.tid, tid: l.tid, obs });
+      if (f === 'casar') return decidir(l.id, { dec: 'Casado à mão', tid: b.dataset.tid, obs });
+      if (f === 'classificar') return decidir(l.id, { dec: 'Classificado à mão', lmao: det.querySelector('[data-campo=lin]').value, cmao: det.querySelector('[data-campo=cen]').value, obs });
       return;
     }
-    if (e.target.closest('.detalhe')) return;
+    if (e.target.closest('.detalhe')) { const c = e.target.closest('.campo.falta'); if (c) c.classList.remove('falta'); return; }
     const r = e.target.closest('.linha.conc'); if (!r) return;
     const k = r.dataset.l ? 'L' + r.dataset.l : 'T' + r.dataset.t;
     st.aberto = st.aberto === k ? '' : k; desenhar();
@@ -236,6 +249,6 @@
 
   window.Conciliar = {
     abrir() { $('cOlho').textContent = $('olho').textContent; if (!st.carregado) carregar(); else desenhar(); },
-    invalidar() { st.carregado = false; }
+    invalidar() { st.carregado = false; if (!$('vConciliar').hidden) carregar(); }
   };
 })();

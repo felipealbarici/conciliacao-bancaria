@@ -154,11 +154,21 @@
     const porNome = new Map(validos.map(a => [a.arquivo, a]));
     const arqs = validos.map(a => ({ nome: a.arquivo, tamanho: a.file.size, modificado: a.file.lastModified, tipo: a.res.tipo, tipoNome: a.res.nome, file: a.file }));
     let n = 0;
+    $('avisoGravar').hidden = true;
     try {
       await Gravar.gravar(arqs, db,
         async (arq, ctx) => lerRegistros(new Uint8Array(await arq.file.arrayBuffer()), ctx),
         (arq, r) => { n++; $('lendo').textContent = n + ' / ' + arqs.length; porNome.get(arq.nome).base = r; desenhar(); });
+    } catch (e) {
+      validos.forEach(a => { if (!a.base) a.base = { situacao: 'erro', obs: e.message }; });
     } finally {
+      const r = validos.map(a => a.base || {}), ok = r.filter(b => b.situacao === 'gravado'), ig = r.filter(b => b.situacao === 'igual');
+      const er = r.length - ok.length - ig.length, novos = ok.reduce((s, b) => s + (b.novos || 0), 0);
+      const av = $('avisoGravar');
+      av.className = 'aviso-gravar ' + (er ? 'er' : 'ok');
+      av.innerHTML = (er ? '<b>Não gravado · ' + er + '</b>' : '<b>Gravado</b>') + '<span>' + ok.length + ' arquivo(s) · ' + inteiro(novos) + ' linhas novas</span>' +
+        (ig.length ? '<span>' + ig.length + ' já na base</span>' : '') + '<a href="#conciliar">Conciliar</a>';
+      av.hidden = false;
       estado.gravando = false; $('lendo').textContent = '';
       if (window.Conciliar) Conciliar.invalidar();
       desenhar();

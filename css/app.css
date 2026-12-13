@@ -237,3 +237,11 @@ h1 span{color:var(--verde-m);font-weight:400}
 .opc .btn{height:30px;padding:0 12px;font-size:12.5px;justify-content:center}
 .linha.conc span,.opc span{height:auto;background:none}
 .linha.conc .n span{display:inline}
+#cFaixa .q{display:flex;flex-direction:column;gap:1px;font:400 12.5px var(--mono);color:var(--ink3);min-height:0}
+.campo.obs input{border:0;background:transparent;font:400 13.5px var(--sans);color:var(--ink);width:320px}
+.campo.obs input:focus{outline:none}
+.campo.falta{border-color:var(--acc);box-shadow:0 0 0 2px rgba(168,102,43,.25)}
+.aviso-gravar{display:flex;align-items:center;gap:18px;padding:14px 20px;border-radius:9px;border:1px solid rgba(79,110,92,.5);background:#EEF3EC;font-size:14px;color:var(--ink2)}
+.aviso-gravar b{font:600 15px var(--sans);color:#2C5A43}
+.aviso-gravar.er{border-color:rgba(168,102,43,.6);background:#FBF3E8}.aviso-gravar.er b{color:#8A4F1C}
+.aviso-gravar a{margin-left:auto;font-weight:600;color:var(--verde)}

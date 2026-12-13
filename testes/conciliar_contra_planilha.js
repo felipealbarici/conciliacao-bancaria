@@ -8,17 +8,28 @@ const E = require(path.join(__dirname, '..', 'js', 'entrada.js'));
 const g = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const cfg = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const p = g.plano;
+// chave do título na planilha: tipo|doc|nome|hist|serial Excel|valor com vírgula|mov[#n]; na base: data ISO e valor com ponto
+function tidDaPlanilha(tid) {
+  if (!tid || tid.slice(0, 5) === 'LOTE|') return tid || '';
+  const ps = tid.split('|');
+  if (ps.length < 7 || !/^\d+$/.test(ps[4])) return tid;
+  ps[4] = M.isoDe(+ps[4]);
+  ps[5] = (+ps[5].replace(/\./g, '').replace(',', '.')).toFixed(2);
+  return ps.join('|');
+}
 const plano = { linhas: p.linhas, contas: p.contas, contaJ: p.contaJ, depara: p.depara, feriados: p.feriados,
-  tol: { pct: p.tol.W9, min: p.tol.W10, lote: p.tol.W11, cent: p.tol.W13 }, regras: p.regras, aprendido: p.aprendido };
+  tol: { pct: p.tol.W9, min: p.tol.W10, lote: p.tol.W11, cent: p.tol.W13 }, regras: p.regras, aprendido: p.aprendido,
+  // Plano e regras AA9:AA16 da v4.9 (motivos da diferença)
+  motivos: ['Taxa de cartão', 'Juros/multa recebidos', 'Crédito do cliente', 'Uso de crédito do cliente', 'Desconto concedido', 'Pagamento parcial', 'Data de crédito diferente', 'Outro'] };
 const numDe = {}; for (const [n, nome] of Object.entries(cfg.contas)) numDe[nome] = n;
 
 // como a base devolve
 const lanRows = g.lan.map((r, i) => [i + 1, numDe[r[0]], r[1], r[4], r[5], r[6], r[7]]);
-const titRows = g.tit.map((r, k) => [k + 1, r[17], r[0], r[1], r[2], r[3], r[4], r[6], r[7], r[8], r[9], r[10]]);
+const titRows = g.tit.map((r, k) => [k + 1, tidDaPlanilha(r[17]), r[0], r[1], r[2], r[3], r[4], r[6], r[7], r[8], r[9], r[10]]);
 const vistos = new Map(), chaves = [];
 for (const r of g.lan) { const b = E.chaveLan(r[0], r[1], r[5], r[4], r[6]); const n = (vistos.get(b) || 0) + 1; vistos.set(b, n); chaves.push(b + '#' + n); }
 const decRows = [];
-g.lan.forEach((r, i) => { if (r[16]) decRows.push([chaves[i], r[16], r[25] || '', r[27] || '', r[28] || '', r[26] || '', r[17] || '', r[18] || '']); });
+g.lan.forEach((r, i) => { if (r[16]) decRows.push([chaves[i], r[16], tidDaPlanilha(r[25] || ''), r[27] || '', r[28] || '', r[26] || '', r[17] || '', r[18] || '']); });
 
 const ent = E.montar(lanRows, titRows, cfg.contas, plano, decRows);
 const t0 = Date.now();
@@ -34,9 +45,10 @@ function compara(rot, n, f) {
 }
 compara('chaves únicas', 1, () => new Set(chaves).size !== chaves.length && 'repetidas: ' + (chaves.length - new Set(chaves).size));
 compara('lançamentos · situação', g.lan.length, i => R.lan[i].sit !== g.lan[i][11] && [i, g.lan[i][4], 'planilha=' + g.lan[i][11], 'motor=' + R.lan[i].sit].join(' | '));
-compara('lançamentos · título casado', g.lan.length, i => (R.lan[i].tid || '') !== (g.lan[i][25] || '') && [i, 'planilha=' + g.lan[i][25], 'motor=' + R.lan[i].tid].join(' | '));
+compara('lançamentos · título casado', g.lan.length, i => (R.lan[i].tid || '') !== tidDaPlanilha(g.lan[i][25] || '') && [i, 'planilha=' + g.lan[i][25], 'motor=' + R.lan[i].tid].join(' | '));
 compara('lançamentos · linha do caixa', g.lan.length, i => R.lan[i].lin !== g.lan[i][8] && [i, 'planilha=' + g.lan[i][8], 'motor=' + R.lan[i].lin].join(' | '));
 compara('lançamentos · centro', g.lan.length, i => R.lan[i].cen !== g.lan[i][10] && [i, 'planilha=' + g.lan[i][10], 'motor=' + R.lan[i].cen].join(' | '));
+compara('títulos · título sem banco em novembro', 1, () => { const n = R.tit.filter(t => t.sit === 'Título sem banco' && t.dia.slice(0, 7) === '2026-11').length, q = g.tit.filter(r => r[15] === 'Título sem banco' && String(r[14]).slice(0, 7) === '2026-11').length; return n !== q && 'planilha=' + q + ' motor=' + n; });
 compara('títulos · situação', g.tit.length, t => R.tit[t].sit !== g.tit[t][15] && [t, 'planilha=' + g.tit[t][15], 'motor=' + R.tit[t].sit].join(' | '));
 const grp = {}; for (const x of R.lan) grp[x.grp] = (grp[x.grp] || 0) + 1;
 console.log('\nmotor em ' + ms + ' ms · ' + decRows.length + ' decisões à mão · grupos:', grp);
@@ -54,6 +66,8 @@ function quandoDecidiu(s) {
 }
 for (const r of decRows) r[7] = quandoDecidiu(r[7]);
 
+const conv = decRows.filter(r => r[2] && r[2].slice(0, 5) !== 'LOTE|').map(r => r[2]);
+console.log('decisões com título (não lote): ' + conv.length + ' · todas acham o título: ' + conv.every(t => ent.tit.some(x => x.id === t)));
 if (process.argv[4]) {
   const q = s => "'" + String(s).replace(/'/g, "''") + "'";
   let sql = '-- Cadastro e decisões à mão da planilha v4.9 (Plano e regras + coluna Decisão da Conciliar). Fora do repositório.\n' +
