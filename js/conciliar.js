@@ -151,9 +151,9 @@
       h += '<div class="acao"><button class="btn principal" data-faz="aceitar">Aceitar diferença</button><button class="btn" data-faz="separar">Separar</button></div>';
     } else if (l.sit === 'Banco sem título') {
       h += campoClassificar(l);
-      const cand = st.tit.filter(t => t.tsit === 'Título sem banco' && (t.mov === 'Entrada') === (l.v > 0) && Math.abs(t.dia - l.dia) <= 7)
-        .map(t => ({ t, d: Math.abs(t.v - Math.abs(l.v)), dd: Math.abs(t.dia - l.dia) }))
-        .sort((a, b) => a.d - b.d || a.dd - b.dd).slice(0, 6);
+      const cand = [];
+      for (const t of st.tit) { if (t.tsit !== 'Título sem banco') continue; const s = serve(l, t); if (s) cand.push(Object.assign({ t }, s)); }
+      cand.sort((a, b) => a.d - b.d || a.dd - b.dd); cand.length = Math.min(cand.length, 6);
       if (cand.length) h += '<div class="cand"><div class="sub">Títulos sem banco</div>' + cand.map(({ t, d }) =>
         '<div class="opc"><span class="mono">' + ddmm(t.dv) + '</span><span>' + esc(t.tipo) + '</span><span title="' + esc(t.nome) + '">' + esc(t.doc + ' · ' + t.nome) + '</span>' +
         '<span class="n">' + A().brl(t.v) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
@@ -170,14 +170,25 @@
     const esc = A().esc;
     let h = '<div class="detalhe" data-t="' + esc(t.id) + '"><div class="info"><span>' + esc(t.hist) + '</span><span>' + esc(t.plano) + '</span>' +
       (t.dia0 !== t.dv ? '<span>Vencimento ' + ddmm(t.dia0) + '</span>' : '') + '</div>';
-    const cand = st.lan.filter(l => l.sit === 'Banco sem título' && !l.dec && (l.v > 0) === (t.mov === 'Entrada') && Math.abs(l.dia - t.dia) <= 7)
-      .map(l => ({ l, d: Math.abs(Math.abs(l.v) - t.v), dd: Math.abs(l.dia - t.dia) }))
-      .sort((a, b) => a.d - b.d || a.dd - b.dd).slice(0, 6);
+    const cand = [];
+    for (const l of st.lan) { if (l.sit !== 'Banco sem título' || l.dec) continue; const s = serve(l, t); if (s) cand.push(Object.assign({ l }, s)); }
+    cand.sort((a, b) => a.d - b.d || a.dd - b.dd); cand.length = Math.min(cand.length, 6);
     if (cand.length) h += '<div class="cand"><div class="sub">Banco sem título</div>' + cand.map(({ l, d }) =>
       '<div class="opc"><span class="mono">' + ddmm(l.d) + '</span><span>' + esc(l.conta) + '</span><span title="' + esc(l.h) + '">' + esc(l.h) + '</span>' +
       '<span class="n">' + A().brl(Math.abs(l.v)) + '</span><span class="n">' + (d > 0.004 ? 'dif ' + A().brl(d) : '') + '</span>' +
       '<button class="btn" data-faz="casar-l" data-lid="' + esc(l.id) + '">Casar</button></div>').join('') + '</div>';
     return h + '</div>';
+  }
+
+  /* sugestão = o que a regra aceitaria fora do mesmo dia: mesmo movimento, cartão só com cartão, até 5 dias, e
+     valor igual ao centavo ou, dentro da tolerância, com o nome do título no histórico do banco */
+  function serve(l, t) {
+    if ((t.mov === 'Entrada') !== (l.v > 0) || Math.abs(t.dia - l.dia) > 5 || !Motor.meioConfere(l.h, l.v, t.tipo)) return null;
+    const dif = Math.abs(Math.abs(l.v) - t.v);
+    if (dif < 0.005) return { d: 0, dd: Math.abs(t.dia - l.dia) };
+    const tol = (st.ent.plano && st.ent.plano.tol) || {};
+    const lim = Math.max(+tol.min || 0, (+tol.pct || 0) * Math.abs(l.v));
+    return dif <= lim && Motor.confereNome(l.h, t.nome) ? { d: dif, dd: Math.abs(t.dia - l.dia) } : null;
   }
 
   /* ---------- decisões ---------- */

@@ -367,5 +367,18 @@
     return { dias, contas };
   }
 
-  return { conciliar, serial, isoDe, normH, chaveNome };
+  // para a tela sugerir só o que a regra aceitaria: nome do título no histórico do banco (mesma conferência do passo 3)
+  function confereNome(h, nome) {
+    const hl = ' ' + limpa(h) + ' ', n = chaveNome(nome);
+    if (!n) return false;
+    if (n.ini.length >= 8 && hl.includes(' ' + n.ini)) return true;
+    let nD = 0, nC = 0;
+    for (const w of n.proprias) if (hl.includes(' ' + w)) nD++;
+    for (const w of n.comuns) if (hl.includes(' ' + w)) nC++;
+    return nD >= 1 || nC >= 2;
+  }
+  // cartão só casa com cartão (mesma conferência do passo 1)
+  const meioConfere = (h, v, tipo) => (v > 0 && RE_CARTAO.test(String(h || ''))) === ehCartaoTit(tipo);
+
+  return { conciliar, serial, isoDe, normH, chaveNome, confereNome, meioConfere };
 });
