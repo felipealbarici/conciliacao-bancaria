@@ -44,7 +44,7 @@
       <a href="#conciliar" data-tela="conciliar"><span>Conciliar</span></a>
       <a href="#fluxo" data-tela="fluxo"><span>Fluxo de caixa</span></a>
       <a href="#regras" data-tela="regras"><span>Regras e cadastros</span></a>
-      <a class="depois"><span>Fechamento</span></a>
+      <a href="#fechamento" data-tela="fechamento"><span>Fechamento</span></a>
     </nav>
     <div class="pe"><b>Usuário</b><span id="usuario">—</span><button class="link" type="button" id="btSair" hidden>Sair</button></div>
   </aside>
@@ -224,6 +224,23 @@
       <div class="pt"><div class="abas" id="rAbas"></div></div>
       <div class="pc" id="rCorpo"><div class="vazio">—</div></div>
     </section>
+  </div>
+
+  <div class="dentro" id="vFechamento" hidden>
+    <div class="cab">
+      <div><div class="olho" id="feOlho"></div><h1>Fechamento</h1></div>
+      <span class="esp"></span>
+      <span class="lendo" id="feLendo"></span>
+      <button class="btn" id="feAtualizar">Atualizar</button>
+    </div>
+    <div class="fx-msg" id="feAviso" hidden></div>
+    <section class="painel">
+      <div class="pt"><h2>Meses</h2></div>
+      <div class="pc" id="feMeses"><div class="vazio">—</div></div>
+    </section>
+    <section class="painel">
+      <div class="pc" id="feCorpo"></div>
+    </section>
   </div></main>
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
@@ -239,5 +256,6 @@
 <script src="js/fluxo.js"></script>
 <script src="js/fluxo_tela.js"></script>
 <script src="js/regras.js"></script>
+<script src="js/fechamento.js"></script>
 </body>
 </html>

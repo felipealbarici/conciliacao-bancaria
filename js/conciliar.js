@@ -217,7 +217,7 @@
       }
       st.aberto = '';
       rodar(false);
-    } catch (e) { $('cLendo').textContent = e.message; return; }
+    } catch (e) { $('cLendo').textContent = ''; alert('Não gravado: ' + e.message); return; }
     $('cLendo').textContent = '';
   }
 
