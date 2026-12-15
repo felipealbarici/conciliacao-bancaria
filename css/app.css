@@ -383,3 +383,8 @@ h1 span{color:var(--verde-m);font-weight:400}
   background:#1C3327;color:#F3F0E8;font:500 14px var(--sans);box-shadow:0 18px 40px -16px rgba(20,34,25,.6);cursor:pointer}
 .toast.erro{background:#8A4F1C}
 .toast b{display:block;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px;opacity:.85}
+
+/* mapa: dia útil coberto pelo extrato, sem lançamento; linha da Cielo separada */
+.mapa td.d.sm,.leg .sm{background:repeating-linear-gradient(0deg,transparent 0 9px,rgba(79,110,92,.55) 9px 11px,transparent 11px 20px);border-color:var(--verde-m)}
+.mapa tr.sep td{height:6px;padding:0;border:0;background:none}
+.mapa tr.cielo td.c{font-weight:600}

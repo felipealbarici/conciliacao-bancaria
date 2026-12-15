@@ -269,14 +269,28 @@
     $('kSaldo').textContent = nomes.length ? nomes.filter(n => contas[n].fecha).length + ' / ' + nomes.length : '—';
     $('kUltimo').textContent = dma(comSaldo.length ? comSaldo.map(n => contas[n].ultD).sort()[0] : '');
     $('periodo').textContent = 'PERÍODO · ' + (fimGeral ? fimGeral.slice(5, 7) + '/' + fimGeral.slice(0, 4) : '—');
-    mapa(nomes, contas, fimGeral);
+    // o que cada importação cobre (do 1º ao último dia com lançamento) e a Cielo, para o mapa
+    let fb = null;
+    if (fimGeral) {
+      const m = fimGeral.slice(0, 7), fimMes = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).toISOString().slice(0, 10);
+      try { fb = await rpc('faltas_base', { p_empresa: db.empresa, p_de: m + '-01', p_ate: fimMes }); } catch (e) { fb = null; }
+    }
+    mapa(nomes, contas, fimGeral, fb);
     if (window.Faltas) { const h = Faltas.hojeISO(); Faltas.mostrar($('pFalta'), h.slice(0, 8) + '01', h, $('pFaltaRes')); }
     if (window.PainelCurva) PainelCurva.desenhar();
   }
 
-  function mapa(nomes, contas, fim) {
+  function mapa(nomes, contas, fim, fb) {
     const mes = fim ? fim.slice(0, 7) : '';
     const nd = mes ? new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0).getDate() : 31;
+    const dia = d => mes + '-' + String(d).padStart(2, '0');
+    // dia útil dentro do período de um extrato importado e sem lançamento = extrato sem movimento no dia (não falta)
+    const fer = new Set(((fb && fb.feriados) || []).map(f => (Array.isArray(f) ? f[0] : f)));
+    const util = iso => { const w = new Date(iso + 'T12:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && !fer.has(iso); };
+    const cobre = (lst, iso) => lst.some(([d0, d1]) => iso >= d0 && iso <= d1);
+    const ext = {};
+    for (const [c, d0, d1] of (fb && fb.extratos) || []) (ext[c] = ext[c] || []).push([d0, d1]);
+    const cielo = ((fb && fb.relatorios) || []).filter(r => r[0] === 'Cielo' && r[2] && r[3]).map(r => [r[2], r[3]]);
     let h = '<tr><th></th>';
     for (let d = 1; d <= nd; d++) h += '<th>' + String(d).padStart(2, '0') + '</th>';
     h += '</tr>';
@@ -284,9 +298,15 @@
     for (const n of linhas) {
       h += '<tr><td class="c" title="' + esc(n) + '">' + esc(n ? db.contas[n] || n : 'Conta') + '</td>';
       for (let d = 1; d <= nd; d++) {
-        const s = n ? contas[n].dias[mes + '-' + String(d).padStart(2, '0')] : '';
+        let s = n ? contas[n].dias[dia(d)] : '';
+        if (n && !s && util(dia(d)) && cobre(ext[n] || [], dia(d))) s = 'sm';
         h += '<td class="d' + (s ? ' ' + s : '') + '"></td>';
       }
+      h += '</tr>';
+    }
+    if (mes && fb) {
+      h += '<tr class="sep"><td colspan="' + (nd + 1) + '"></td></tr><tr class="cielo"><td class="c" title="Relatório de recebíveis da Cielo">Cielo</td>';
+      for (let d = 1; d <= nd; d++) h += '<td class="d' + (util(dia(d)) && cobre(cielo, dia(d)) ? ' ok' : '') + '"></td>';
       h += '</tr>';
     }
     $('mapa').innerHTML = h;
