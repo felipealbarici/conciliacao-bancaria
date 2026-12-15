@@ -108,7 +108,18 @@
     fechar: (id, fl, ft, nl, nt) => rpc('fechar_importacao', { p_id: id, p_fora_lan: fl, p_fora_tit: ft, p_novos_lan: nl, p_novos_tit: nt }),
     cancelar: id => rpc('cancelar_importacao', { p_id: id })
   });
-  window.App = { sb, db, rpc, esc, brl, mi, dm, dma, quando, inteiro };
+  // aviso no canto da tela: confirma o que foi gravado (some sozinho; erro fica até clicar)
+  let tToast = 0;
+  function aviso(titulo, texto, erro) {
+    const t = $('toast');
+    t.className = 'toast' + (erro ? ' erro' : '');
+    t.innerHTML = '<b>' + esc(titulo) + '</b>' + esc(texto || '');
+    t.hidden = false;
+    clearTimeout(tToast);
+    if (!erro) tToast = setTimeout(() => { t.hidden = true; }, 7000);
+  }
+  $('toast').addEventListener('click', () => { $('toast').hidden = true; });
+  window.App = { sb, db, rpc, esc, brl, mi, dm, dma, quando, inteiro, aviso };
 
   /* ---------- telas do menu ---------- */
   function tela() {
@@ -182,6 +193,10 @@
       av.innerHTML = (er ? '<b>Não gravado · ' + er + '</b>' : '<b>Gravado</b>') + '<span>' + ok.length + ' arquivo(s) · ' + inteiro(novos) + ' linhas novas</span>' +
         (ig.length ? '<span>' + ig.length + ' já na base</span>' : '') + '<a href="#conciliar">Conciliar</a>';
       av.hidden = false;
+      av.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      aviso(er ? 'Não gravado' : 'Gravado',
+        (er ? er + ' arquivo(s) com erro · ' : '') + ok.length + ' arquivo(s) gravado(s) · ' + inteiro(novos) + ' linhas novas' +
+        (ig.length ? ' · ' + ig.length + ' já na base' : '') + ' · ' + quando(new Date().toISOString()), !!er);
       estado.gravando = false; $('lendo').textContent = '';
       if (window.Conciliar) Conciliar.invalidar();
       desenhar();
@@ -255,6 +270,7 @@
     $('kUltimo').textContent = dma(comSaldo.length ? comSaldo.map(n => contas[n].ultD).sort()[0] : '');
     $('periodo').textContent = 'PERÍODO · ' + (fimGeral ? fimGeral.slice(5, 7) + '/' + fimGeral.slice(0, 4) : '—');
     mapa(nomes, contas, fimGeral);
+    if (window.Faltas) { const h = Faltas.hojeISO(); Faltas.mostrar($('pFalta'), h.slice(0, 8) + '01', h, $('pFaltaRes')); }
     if (window.PainelCurva) PainelCurva.desenhar();
   }
 

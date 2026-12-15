@@ -12,6 +12,7 @@
 </head>
 <body>
 <div class="fundo"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="login" id="login" hidden>
   <form class="caixa-login" id="fLogin" autocomplete="on">
     <svg viewBox="40 20 440 180" role="img" aria-label="Northbearing &amp; Company">
@@ -70,6 +71,11 @@
         <div><span class="l">Quanto falta</span><span class="v" id="kFalta">—</span></div>
         <div><span class="l">Saldo do banco</span><span class="v" id="kSaldo">—</span></div>
       </div>
+    </section>
+
+    <section class="painel">
+      <div class="pt"><h2>Falta importar</h2><span class="esp"></span><span class="fa-resumo" id="pFaltaRes"></span></div>
+      <div class="pc" id="pFalta"><div class="vazio">—</div></div>
     </section>
 
     <section class="painel curva">
@@ -160,6 +166,11 @@
         <div><span class="l">Pendente no banco</span><span class="v" id="cK3">—</span><span class="q" id="cQ3"></span></div>
         <div><span class="l">Título sem banco</span><span class="v" id="cK4">—</span><span class="q" id="cQ4"></span></div>
       </div>
+    </section>
+    <section class="painel">
+      <div class="pt"><h2>Falta importar no mês</h2><span class="esp"></span><span class="fa-resumo" id="cFaltaRes"></span>
+        <button class="btn fa-ver" id="cFaltaVer" type="button">Ver</button></div>
+      <div class="pc" id="cFalta" hidden></div>
     </section>
     <section class="painel">
       <div class="pt"><div class="abas" id="cAbas"></div><span class="esp"></span><span class="lendo" id="cLendo"></span></div>
@@ -273,5 +284,6 @@
 <script src="js/fechamento.js"></script>
 <script src="js/painel_curva.js"></script>
 <script src="js/usuarios.js"></script>
+<script src="js/faltas.js"></script>
 </body>
 </html>

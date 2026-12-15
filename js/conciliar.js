@@ -7,6 +7,18 @@
   const PAG = 150;
   const st = { carregado: false, carregando: false, ent: null, R: null, lan: [], tit: [], mes: '', conta: '', busca: '', aba: 'vnc', lim: PAG, aberto: '', linhas: [], centros: [], motivos: [] };
 
+  // o mês e a conta escolhidos ficam guardados neste navegador: atualizar a página não volta para outro mês
+  const chaveEsc = () => 'conc:escolha:' + (A().db.empresa || '');
+  const lerEsc = () => { try { return JSON.parse(localStorage.getItem(chaveEsc()) || '{}'); } catch (e) { return {}; } };
+  const gravarEsc = () => { try { localStorage.setItem(chaveEsc(), JSON.stringify({ mes: st.mes, conta: st.conta })); } catch (e) { /* sem espaço */ } };
+  const fimDoMes = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).toISOString().slice(0, 10);
+  let faltaAberta = false;
+  function faltas() {
+    if (!window.Faltas || !st.mes) return;
+    $('cFaltaRes').textContent = 'lendo';
+    Faltas.mostrar($('cFalta'), st.mes + '-01', fimDoMes(st.mes), $('cFaltaRes'));
+  }
+
   const ABAS = [
     ['vnc', 'Valor não confere'], ['bst', 'Banco sem título'], ['tsb', 'Título sem banco'],
     ['con', 'Conciliados'], ['cla', 'Classificados'], ['mao', 'À mão']
@@ -72,7 +84,9 @@
       const sel = $('cConta');
       sel.innerHTML = '<option value="">Todas</option>' + Object.values(db.contas).sort((a, b) => a.localeCompare(b, 'pt-BR'))
         .map(n => '<option>' + A().esc(n) + '</option>').join('');
+      if (!st.conta) st.conta = lerEsc().conta || '';
       sel.value = st.conta;
+      if (sel.value !== st.conta) st.conta = '';   // conta guardada que não existe mais
       st.carregado = true;
       rodar(true);
     } catch (e) {
@@ -90,9 +104,12 @@
       const meses = [...new Set(st.lan.map(l => l.d.slice(0, 7)))].sort();
       const hoje = new Date().toISOString().slice(0, 7);
       const ult = meses[meses.length - 1] || '';
-      st.mes = ult === hoje && meses.length > 1 ? meses[meses.length - 2] : ult;
+      // fica no mês que já estava na tela; senão o último escolhido; senão o mês de hoje; senão o último com extrato
+      const guardado = lerEsc().mes;
+      st.mes = meses.includes(st.mes) ? st.mes : meses.includes(guardado) ? guardado : meses.includes(hoje) ? hoje : ult;
       $('cMes').innerHTML = meses.slice().reverse().map(m => '<option value="' + m + '">' + nomeMes(m) + '</option>').join('');
       $('cMes').value = st.mes;
+      faltas();
     }
     desenhar();
   }
@@ -237,8 +254,12 @@
       }
       st.aberto = '';
       rodar(false);
-    } catch (e) { $('cLendo').textContent = ''; alert('Não gravado: ' + e.message); return; }
+    } catch (e) { $('cLendo').textContent = ''; A().aviso('Não gravado', e.message, true); return; }
     $('cLendo').textContent = '';
+    const l = st.lan.find(x => x.id === chave);
+    const qual = l ? A().dm(l.d) + ' · ' + l.conta + ' · ' + String(l.h || '').slice(0, 48) + ' · R$ ' + A().brl(Math.abs(l.v)) : chave;
+    const oque = d === null ? 'decisão desfeita' : d.dec + (d.lmao ? ': ' + d.lmao : '') + (d.tid ? ' (com título)' : '');
+    A().aviso((d === null ? 'Desfeito' : 'Gravado') + ' · ' + A().quando(new Date().toISOString()), qual + ' → ' + oque);
   }
 
   $('cLista').addEventListener('click', e => {
@@ -266,8 +287,9 @@
     st.aberto = st.aberto === k ? '' : k; desenhar();
   });
   $('cAbas').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (!b) return; st.aba = b.dataset.aba; st.lim = PAG; st.aberto = ''; desenhar(); });
-  $('cMes').addEventListener('change', () => { st.mes = $('cMes').value; st.lim = PAG; st.aberto = ''; desenhar(); });
-  $('cConta').addEventListener('change', () => { st.conta = $('cConta').value; st.lim = PAG; st.aberto = ''; desenhar(); });
+  $('cMes').addEventListener('change', () => { st.mes = $('cMes').value; st.lim = PAG; st.aberto = ''; gravarEsc(); faltas(); desenhar(); });
+  $('cConta').addEventListener('change', () => { st.conta = $('cConta').value; st.lim = PAG; st.aberto = ''; gravarEsc(); desenhar(); });
+  $('cFaltaVer').addEventListener('click', () => { faltaAberta = !faltaAberta; $('cFalta').hidden = !faltaAberta; $('cFaltaVer').textContent = faltaAberta ? 'Esconder' : 'Ver'; });
   let tb = 0;
   $('cBusca').addEventListener('input', () => { clearTimeout(tb); tb = setTimeout(() => { st.busca = $('cBusca').value.trim(); st.lim = PAG; desenhar(); }, 200); });
   $('cMais').addEventListener('click', () => { st.lim += PAG; desenhar(); });

@@ -271,7 +271,7 @@
       desenhar();
     } catch (e) { aviso('Não gravado: ' + e.message, false); barra(); }
   }
-  function aviso(t, ok) { const a = $('rAviso'); a.hidden = false; a.className = 'fx-msg ' + (ok ? 'ok' : 'nao'); a.textContent = (ok ? '✔ ' : '✖ ') + t; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, 12000); }
+  function aviso(t, ok) { const a = $('rAviso'); a.hidden = false; a.className = 'fx-msg ' + (ok ? 'ok' : 'nao'); a.textContent = (ok ? '✔ ' : '✖ ') + t; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, 12000); A().aviso(ok ? 'Feito' : 'Não feito', t, !ok); }
 
   /* ---------- eventos ---------- */
   function muda(el) {

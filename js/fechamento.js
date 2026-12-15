@@ -175,7 +175,7 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Tipo', 'Vencimento', 'Dia no banco', 'Documento', 'Nome', 'Valor']].concat(r.semBanco.map(x => [x.tipo, x.venc, x.dia, x.doc, x.nome, n2(x.v)]))), 'Títulos sem banco');
     XLSX.writeFile(wb, 'Fechamento_' + (A().db.nome || 'Scario') + '_' + r.mes + (f ? '' : '_aberto') + '.xlsx');
   }
-  function aviso(t, ok) { const a = $('feAviso'); a.hidden = false; a.className = 'fx-msg ' + (ok ? 'ok' : 'nao'); a.textContent = (ok ? '✔ ' : '✖ ') + t; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, 12000); }
+  function aviso(t, ok) { const a = $('feAviso'); a.hidden = false; a.className = 'fx-msg ' + (ok ? 'ok' : 'nao'); a.textContent = (ok ? '✔ ' : '✖ ') + t; clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.hidden = true; }, 12000); A().aviso(ok ? 'Feito' : 'Não feito', t, !ok); }
 
   $('feMeses').addEventListener('click', e => { const t = e.target.closest('[data-mes]'); if (!t) return; st.mes = t.dataset.mes; desenhar(); $('feCorpo').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('feCorpo').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'fechar') fechar(); else if (b.dataset.f === 'reabrir') reabrir(); else if (b.dataset.f === 'excel') excel(); });
