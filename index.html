@@ -26,6 +26,7 @@
     <div class="erro" id="lErro"></div>
     <button class="btn principal" type="submit" id="lEntrar">Entrar</button>
     <button class="link" type="button" id="lEsqueci">Esqueci a senha</button>
+    <button class="link" type="button" id="lCancelar" hidden>Cancelar</button>
   </form>
 </div>
 <div class="app">
@@ -45,8 +46,9 @@
       <a href="#fluxo" data-tela="fluxo"><span>Fluxo de caixa</span></a>
       <a href="#regras" data-tela="regras"><span>Regras e cadastros</span></a>
       <a href="#fechamento" data-tela="fechamento"><span>Fechamento</span></a>
+      <a href="#usuarios" data-tela="usuarios" id="navUsuarios" hidden><span>Usuários</span></a>
     </nav>
-    <div class="pe"><b>Usuário</b><span id="usuario">—</span><button class="link" type="button" id="btSair" hidden>Sair</button></div>
+    <div class="pe"><b>Usuário</b><span id="usuario">—</span><button class="link" type="button" id="btMinhaSenha" hidden>Trocar minha senha</button><button class="link" type="button" id="btSair" hidden>Sair</button></div>
   </aside>
 
   <main class="conteudo"><div class="dentro" id="vPainel">
@@ -229,6 +231,29 @@
     <section class="painel">
       <div class="pc" id="feCorpo"></div>
     </section>
+  </div>
+
+  <div class="dentro" id="vUsuarios" hidden>
+    <div class="cab">
+      <div><div class="olho" id="uOlho"></div><h1>Usuários</h1></div>
+      <span class="esp"></span>
+      <span class="lendo" id="uLendo"></span>
+      <button class="btn" id="uAtualizar">Atualizar</button>
+    </div>
+    <div class="fx-msg" id="uAviso" hidden></div>
+    <section class="painel">
+      <div class="pt"><h2>Novo login</h2><span class="esp"></span><span class="nota">A pessoa entra com o e-mail e a senha que você definir, sem precisar de e-mail de convite.</span></div>
+      <form class="pc u-novo" id="fNovo" autocomplete="off">
+        <label class="campo busca">E-mail<input type="email" id="uEmail" required autocomplete="off"></label>
+        <label class="campo busca">Senha provisória<input type="text" id="uSenha" required minlength="6" autocomplete="off"></label>
+        <label class="campo sel">Papel<select id="uPapel"><option value="usuario">Usuário</option><option value="admin">Administrador</option></select></label>
+        <button class="btn principal" type="submit" id="uCriar">Criar login</button>
+      </form>
+    </section>
+    <section class="painel">
+      <div class="pt"><h2>Quem tem acesso</h2></div>
+      <div class="pc" id="uLista"><div class="vazio">—</div></div>
+    </section>
   </div></main>
 </div>
 <script src="vendor/xlsx.full.min.js"></script>
@@ -247,5 +272,6 @@
 <script src="js/regras.js"></script>
 <script src="js/fechamento.js"></script>
 <script src="js/painel_curva.js"></script>
+<script src="js/usuarios.js"></script>
 </body>
 </html>

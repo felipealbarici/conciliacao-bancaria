@@ -8,6 +8,7 @@
   const db = { empresa: null, contas: {}, cfg: {} };
   // link do convite ou de troca de senha: a pessoa define a senha antes de entrar
   let novaSenha = /type=(invite|recovery)/.test(location.hash);
+  let trocando = false;   // "Trocar minha senha", com a pessoa já dentro do sistema
 
   const brl = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const inteiro = v => (v || 0).toLocaleString('pt-BR');
@@ -31,6 +32,7 @@
     const nova = modo === 'nova';
     $('cEmail').hidden = nova; $('cSenha').hidden = nova; $('lEsqueci').hidden = nova; $('cNova').hidden = !nova;
     $('lEntrar').textContent = nova ? 'Salvar' : 'Entrar';
+    $('lCancelar').hidden = !(nova && trocando);
     $('lErro').textContent = erro || '';
     (nova ? $('lNova') : $('lEmail')).focus();
   }
@@ -46,6 +48,7 @@
         const { error } = await sb.auth.updateUser({ password: senha });
         if (error) { $('lErro').textContent = error.message; return; }
         novaSenha = false; $('lNova').value = '';
+        if (trocando) { trocando = false; telaLogin(null); alert('Senha trocada. Na próxima vez, entre com a senha nova.'); return; }
         history.replaceState(null, '', location.pathname);
         await entrar();
       } else {
@@ -64,6 +67,9 @@
     $('lErro').textContent = error ? error.message : 'Link enviado para ' + email;
   });
 
+  $('btMinhaSenha').addEventListener('click', () => { trocando = true; telaLogin('nova'); });
+  $('lCancelar').addEventListener('click', () => { trocando = false; $('lNova').value = ''; telaLogin(null); });
+
   $('btSair').addEventListener('click', async () => { if (window.Copia) Copia.apagar(); await sb.auth.signOut(); location.reload(); });
 
   sb.auth.onAuthStateChange(evt => { if (evt === 'PASSWORD_RECOVERY') { novaSenha = true; telaLogin('nova'); } });
@@ -74,14 +80,17 @@
     if (novaSenha) return telaLogin('nova');
     const { data: emp, error } = await sb.from('empresas').select('id,nome').eq('nome', EMPRESA).maybeSingle();
     if (error || !emp) { await sb.auth.signOut(); return telaLogin('entrar', 'Sem acesso a ' + EMPRESA); }
-    db.empresa = emp.id;
-    const [c, p] = await Promise.all([
+    db.empresa = emp.id; db.nome = emp.nome;
+    const [c, p, eu] = await Promise.all([
       sb.from('contas').select('numero,nome').eq('empresa_id', emp.id),
-      sb.from('parametros').select('horiz,liq_ign_cob,liq_ign_conta').eq('empresa_id', emp.id).maybeSingle()
+      sb.from('parametros').select('horiz,liq_ign_cob,liq_ign_conta').eq('empresa_id', emp.id).maybeSingle(),
+      sb.from('acessos').select('papel').eq('empresa_id', emp.id).maybeSingle()   // pelo RLS, só a linha da própria pessoa
     ]);
+    db.papel = eu.data ? eu.data.papel : 'usuario';
+    $('navUsuarios').hidden = db.papel !== 'admin';
     db.contas = {}; for (const x of c.data || []) db.contas[x.numero] = x.nome;
     db.cfg = p.data ? { horiz: p.data.horiz, liqIgnCob: p.data.liq_ign_cob, liqIgnConta: p.data.liq_ign_conta } : { horiz: 0, liqIgnCob: [], liqIgnConta: [] };
-    $('usuario').textContent = session.user.email; $('btSair').hidden = false;
+    $('usuario').textContent = session.user.email; $('btSair').hidden = false; $('btMinhaSenha').hidden = false;
     telaLogin(null);
     desenhar();
     tela();
@@ -103,13 +112,14 @@
 
   /* ---------- telas do menu ---------- */
   function tela() {
-    const t = ({ '#conciliar': 'conciliar', '#fluxo': 'fluxo', '#regras': 'regras', '#fechamento': 'fechamento' })[location.hash] || 'painel';
-    $('vPainel').hidden = t !== 'painel'; $('vConciliar').hidden = t !== 'conciliar'; $('vFluxo').hidden = t !== 'fluxo'; $('vRegras').hidden = t !== 'regras'; $('vFechamento').hidden = t !== 'fechamento';
+    const t = ({ '#conciliar': 'conciliar', '#fluxo': 'fluxo', '#regras': 'regras', '#fechamento': 'fechamento', '#usuarios': 'usuarios' })[location.hash] || 'painel';
+    $('vPainel').hidden = t !== 'painel'; $('vConciliar').hidden = t !== 'conciliar'; $('vFluxo').hidden = t !== 'fluxo'; $('vRegras').hidden = t !== 'regras'; $('vFechamento').hidden = t !== 'fechamento'; $('vUsuarios').hidden = t !== 'usuarios';
     document.querySelectorAll('.nav a[data-tela]').forEach(a => a.classList.toggle('atual', a.dataset.tela === t));
     if (t === 'conciliar' && db.empresa && window.Conciliar) Conciliar.abrir();
     if (t === 'fluxo' && db.empresa && window.Fluxo && Fluxo.tela) Fluxo.tela.abrir();
     if (t === 'regras' && db.empresa && window.Regras) Regras.abrir();
     if (t === 'fechamento' && db.empresa && window.Fechamento) Fechamento.abrir();
+    if (t === 'usuarios' && db.empresa && window.Usuarios) Usuarios.abrir();
   }
   window.addEventListener('hashchange', tela);
 

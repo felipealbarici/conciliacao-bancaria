@@ -362,3 +362,10 @@ h1 span{color:var(--verde-m);font-weight:400}
 @media (max-width:1100px){.tres{grid-template-columns:1fr}}
 #kVencido{font-size:17px;text-align:right;line-height:1.25}
 .tres .lin>div{gap:10px}
+
+/* Usuários */
+.u-novo{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.u-novo .campo.busca input{width:230px}
+.r-tab .u-senha input{width:180px;min-width:0;display:inline-block}
+.r-tab .acoes .btn{height:32px;padding:0 12px;font-size:12.5px}
+.r-tab select[data-acao]{width:auto}
