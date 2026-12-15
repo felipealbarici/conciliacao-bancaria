@@ -72,8 +72,8 @@
 
   function html(r) {
     const esc = A().esc;
-    const per = 'De ' + ddmm(r.de) + ' a ' + ddmm(r.ate) + ', dias úteis. Extrato até ' + (r.ateExtrato ? ddmm(r.ateExtrato) : '—') +
-      ' (o de hoje só fecha amanhã); relatórios até ' + ddmm(r.ate) + '.';
+    const per = 'De ' + ddmm(r.de) + ' a ' + ddmm(r.ate) + ', dias úteis.' + (r.ate === hojeISO()
+      ? ' Extrato até ' + (r.ateExtrato ? ddmm(r.ateExtrato) : '—') + ' (o de hoje só fecha amanhã); relatórios até hoje.' : '');
     if (!r.itens.length) return '<div class="fa-ok">Nada faltando. ' + esc(per) + '</div>';
     let h = '<p class="fa-per">' + esc(per) + '</p><table class="r-tab fa-tab"><thead><tr><th>Falta</th><th>Conta</th><th>Dias</th><th class="n">Dias úteis</th><th>Último importado</th></tr></thead><tbody>';
     for (const i of r.itens)
