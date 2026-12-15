@@ -1,5 +1,5 @@
 /* Motor do Conciliar — porte da v4.9 (Concilia, ParesTransferencia, MontaGaps), sem mudar regra.
-   Casar = título do Jacsys com o lançamento do extrato no mesmo dia (vencimento em fim de semana ou feriado:
+   Casar = título do Jacsys com o lançamento do extrato no mesmo dia (vencimento ou baixa em fim de semana ou feriado:
    próximo dia útil), mesma conta e mesmo valor. Ordem dos passos:
      0) o que foi decidido à mão (casado, diferença aceita, classificado, separado)
      1) um título com um lançamento: mesmo dia, mesmo movimento, mesmo valor (cartão só com cartão)
@@ -132,13 +132,19 @@
       if (x.rg >= 0) x.interna = linFluxo.get(regras[x.rg].lin) === 'Movimento entre contas';
     }
     const liq = new Set();
-    for (const t of tit) if (t.tipo === 'Liquidado') liq.add(t.doc + '|' + t.mov + '|' + f2(+t.v));
+    let liqMax = 0;   // último dia com baixa nas liquidadas
+    for (const t of tit) if (t.tipo === 'Liquidado') { liq.add(t.doc + '|' + t.mov + '|' + f2(+t.v)); const n = serial(t.d); if (n > liqMax) liqMax = n; }
     const tidIdx = new Map();
     const T = tit.map((t, k) => {
-      const dia = t.tipo === 'Liquidado' ? serial(t.d) : proxUtil(serial(t.d));
+      // 15/12/2026 (Felipe): baixa de sábado, domingo ou feriado cai no banco no próximo dia útil, como o vencimento
+      // (medido: baixas de 20/11, 28/11 e 05/12 creditadas em 23/11, 30/11 e 07/12)
+      const dia = proxUtil(serial(t.d));
       const o = { t, v: +t.v, dia, mov: t.mov, sit: '', ach: '', dif: null, ldia: null, lin: linhaTit(t), proj: 1, cat: loteCat(t), nome: undefined };
       tidIdx.set(t.id, k);
       if (t.tipo !== 'Liquidado' && t.doc !== '' && liq.has(t.doc + '|' + t.mov + '|' + f2(o.v))) { o.sit = 'Baixado no Jacsys (está nas liquidadas)'; o.proj = 0; }
+      // 15/12/2026 (Felipe): título em aberto que venceu antes do último dia das liquidadas e não está nelas não foi pago
+      // nem recebido naquele dia: não entra no lote do dia; se não casar sozinho, fica fora da conciliação (passo final)
+      o.vencido = t.tipo !== 'Liquidado' && t.tipo !== 'Cielo' && !ehCartaoTit(t.tipo) && liqMax > 0 && dia < liqMax;
       return o;
     });
     // com o relatório da Cielo, o cartão recebido concilia pela Cielo; os cartões do Jacsys até o último dia pago pela Cielo saem
@@ -193,11 +199,18 @@
       if (x.sit !== '' || x.interna) continue;
       const key = x.dia + '|' + x.mov + '|' + f2(Math.abs(x.v));
       const lst = cad.get(key); if (!lst) continue;
-      for (const k of lst) {
-        const o = T[k];
-        if (o.sit === '' && contaOK(o, x) && meioOK(x, o) && !bloqueado(x, o.t.id)) {
-          casa(x, o, 'Conciliado com título', cont.get(key) > 1 ? ' · valor repetido no dia, pareado na ordem' : ''); break;
+      // baixa de fim de semana cai no mesmo dia útil que a de segunda: primeiro o título cuja data é a do lançamento
+      // (ou aparece no histórico do banco, "... 05/12"), depois os outros
+      const daData = o => serial(o.t.d) === x.dia || String(x.h).indexOf(o.t.d.slice(8, 10) + '/' + o.t.d.slice(5, 7)) >= 0;
+      let feito = false;
+      for (const pref of [true, false]) {
+        for (const k of lst) {
+          const o = T[k];
+          if (o.sit === '' && (!pref || daData(o)) && contaOK(o, x) && meioOK(x, o) && !bloqueado(x, o.t.id)) {
+            casa(x, o, 'Conciliado com título', cont.get(key) > 1 ? ' · valor repetido no dia, pareado na ordem' : ''); feito = true; break;
+          }
         }
+        if (feito) break;
       }
     }
 
@@ -214,7 +227,7 @@
       }
       for (let t = nT - 1; t >= 0; t--) {
         const o = T[t];
-        if (o.sit !== '' || o.cat !== cat) continue;
+        if (o.sit !== '' || o.cat !== cat || o.vencido) continue;
         const k = String(o.dia); if (!gL.has(k)) continue;
         (gT.get(k) || gT.set(k, []).get(k)).push(t); sT.set(k, (sT.get(k) || 0) + o.v);
       }
@@ -308,6 +321,7 @@
         if (o.dia > dMaxE) o.sit = 'A vencer';
         else if (o.dia < dMinE) o.sit = 'Antes do período do extrato';
         else if (gap.dias.has(o.dia)) o.sit = 'Aguardando extrato do dia';
+        else if (o.vencido) o.sit = 'Venceu sem baixa no Jacsys';
         else o.sit = 'Título sem banco';
       }
       const s = o.sit;

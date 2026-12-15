@@ -2,14 +2,18 @@
    "Extrato Bradesco · L002 Polvilho: falta 12/12" ou "Contas a receber: falta 08/12 a 15/12 (último importado 07/12)".
    - Extrato: cada conta cadastrada precisa ter extrato em cada dia útil até ONTEM (o de hoje só fecha amanhã).
      O dia está na base quando alguma importação gravada daquela conta vai do 1º ao último dia com lançamento cobrindo
-     o dia; se o dia só tem lançamento provisório ("Últimos Lançamentos"), falta o definitivo.
-   - Relatórios do Jacsys (contas a pagar, a receber, cartões, liquidadas) e Cielo: um arquivo de cada dia útil até hoje,
-     pela data do relatório (a do nome do arquivo, aaaa-mm-dd).
+     o dia (provisório conta como importado: é trocado sozinho quando o definitivo chega).
+   - Contas liquidadas e Cielo: cada arquivo cobre um período; falta o dia útil até ontem que nenhum arquivo cobre.
+   - Contas a pagar, a receber e cartões: é a foto do dia; vale a mais nova, que tem de ser do último dia útil até
+     ontem (o que venceu antes e foi pago já está nas liquidadas).
    Dia útil = segunda a sexta, menos os feriados do cadastro (Regras e cadastros). Lê a base pela função faltas_base (sql/007). */
 (function () {
   'use strict';
   const A = () => window.App;
-  const RELATORIOS = ['Contas a pagar', 'Contas a receber', 'Cartões a receber', 'Contas liquidadas', 'Cielo'];
+  // liquidadas e Cielo: cada arquivo cobre um período (baixas/pagamentos de/ate) e falta o dia útil que nenhum cobre.
+  // a pagar, a receber e cartões: são a foto do dia; o que vale é a mais nova (o que venceu antes já está nas liquidadas)
+  const PERIODO = ['Contas liquidadas', 'Cielo'];
+  const FOTO = ['Contas a pagar', 'Contas a receber', 'Cartões a receber'];
   const DIA = 86400000;
   const iso = t => new Date(t).toISOString().slice(0, 10);
   const tDia = s => Date.parse(s + 'T00:00:00Z');
@@ -54,28 +58,33 @@
     for (const [num, nome, banco] of b.contas || []) {
       const cob = new Set();
       for (const [c, d0, d1] of b.extratos || []) if (c === num) for (const d of uteisExt) if (d >= d0 && d <= d1) cob.add(d);
-      const prov = new Set((b.provisorios || []).filter(p => p[0] === num).map(p => p[1]));
       const falta = uteisExt.filter(d => !cob.has(d));
-      const soProv = uteisExt.filter(d => cob.has(d) && prov.has(d));
       const doc = 'Extrato ' + (banco || 'do banco');
       if (falta.length) itens.push({ tipo: 'ext', doc, conta: nome + ' · ' + num, falta: trechos(falta, uteis), nDias: falta.length });
-      if (soProv.length) itens.push({ tipo: 'prov', doc: doc + ' definitivo', conta: nome + ' · ' + num, falta: trechos(soProv, uteis) + ' (só provisório)', nDias: soProv.length });
     }
-    for (const tipo of RELATORIOS) {
-      const tem = new Set((b.relatorios || []).filter(r => r[0] === tipo).map(r => r[1]));
-      const falta = uteis.filter(d => !tem.has(d));
-      const ult = (b.ultimos || {})[tipo] || '';
-      if (falta.length) itens.push({ tipo: 'rel', doc: tipo, conta: '', falta: trechos(falta, uteis), nDias: falta.length, ultimo: ult });
+    const rel = b.relatorios || [];
+    for (const tipo of PERIODO) {
+      const cob = new Set();
+      let ult = '';
+      for (const [t, , d0, d1] of rel) if (t === tipo && d0 && d1) { if (d1 > ult) ult = d1; for (const d of uteisExt) if (d >= d0 && d <= d1) cob.add(d); }
+      const falta = uteisExt.filter(d => !cob.has(d));
+      if (falta.length) itens.push({ tipo: 'rel', doc: tipo, conta: '', falta: trechos(falta, uteis), nDias: falta.length, ultimo: ult || (b.ultimos || {})[tipo] || '', rot: 'até' });
+    }
+    const precisa = uteisExt[uteisExt.length - 1] || '';   // a foto mais nova tem de ser do último dia útil até ontem
+    for (const tipo of FOTO) {
+      const noPer = rel.filter(r => r[0] === tipo && r[1] && r[1] <= ate).map(r => r[1]).sort();
+      const geral = (b.ultimos || {})[tipo] || '';
+      const ult = noPer.length ? noPer[noPer.length - 1] : geral && geral <= ate ? geral : '';
+      if (precisa && (!ult || ult < precisa)) itens.push({ tipo: 'rel', doc: tipo, conta: '', falta: 'o de ' + ddmm(precisa), nDias: 1, ultimo: ult });
     }
     return { de, ate, ateExtrato: uteisExt[uteisExt.length - 1] || '', itens };
   }
 
   function html(r) {
     const esc = A().esc;
-    const per = 'De ' + ddmm(r.de) + ' a ' + ddmm(r.ate) + ', dias úteis.' + (r.ate === hojeISO()
-      ? ' Extrato até ' + (r.ateExtrato ? ddmm(r.ateExtrato) : '—') + ' (o de hoje só fecha amanhã); relatórios até hoje.' : '');
+    const per = 'De ' + ddmm(r.de) + ' a ' + ddmm(r.ate) + ', dias úteis' + (r.ate === hojeISO() ? ' até ontem (o de hoje só fecha amanhã).' : '.');
     if (!r.itens.length) return '<div class="fa-ok">Nada faltando. ' + esc(per) + '</div>';
-    let h = '<p class="fa-per">' + esc(per) + '</p><table class="r-tab fa-tab"><thead><tr><th>Falta</th><th>Conta</th><th>Dias</th><th class="n">Dias úteis</th><th>Último importado</th></tr></thead><tbody>';
+    let h = '<p class="fa-per">' + esc(per) + '</p><table class="r-tab fa-tab"><thead><tr><th>Falta</th><th>Conta</th><th>Dias</th><th class="n">Dias úteis</th><th>Último dia importado</th></tr></thead><tbody>';
     for (const i of r.itens)
       h += '<tr class="fa-' + i.tipo + '"><td>' + esc(i.doc) + '</td><td>' + esc(i.conta || '—') + '</td><td>' + esc(i.falta) + '</td><td class="n">' + i.nDias + '</td><td>' +
         (i.tipo === 'rel' ? (i.ultimo ? ddmm(i.ultimo) + '/' + i.ultimo.slice(0, 4) : 'nunca') : '') + '</td></tr>';
