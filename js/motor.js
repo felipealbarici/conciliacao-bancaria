@@ -144,7 +144,7 @@
       if (t.tipo !== 'Liquidado' && t.doc !== '' && liq.has(t.doc + '|' + t.mov + '|' + f2(o.v))) { o.sit = 'Baixado no Jacsys (está nas liquidadas)'; o.proj = 0; }
       // 15/12/2026 (Felipe): título em aberto que venceu antes do último dia das liquidadas e não está nelas não foi pago
       // nem recebido naquele dia: não entra no lote do dia; se não casar sozinho, fica fora da conciliação (passo final)
-      o.vencido = t.tipo !== 'Liquidado' && t.tipo !== 'Cielo' && !ehCartaoTit(t.tipo) && liqMax > 0 && dia < liqMax;
+      o.vencido = t.tipo !== 'Liquidado' && t.tipo !== 'Cielo' && !ehCartaoTit(t.tipo) && liqMax > 0 && dia <= liqMax;
       return o;
     });
     // com o relatório da Cielo, o cartão recebido concilia pela Cielo; os cartões do Jacsys até o último dia pago pela Cielo saem
