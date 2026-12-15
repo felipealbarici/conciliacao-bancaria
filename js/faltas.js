@@ -4,8 +4,8 @@
      O dia está na base quando alguma importação gravada daquela conta vai do 1º ao último dia com lançamento cobrindo
      o dia (provisório conta como importado: é trocado sozinho quando o definitivo chega).
    - Contas liquidadas e Cielo: cada arquivo cobre um período; falta o dia útil até ontem que nenhum arquivo cobre.
-   - Contas a pagar, a receber e cartões: é a foto do dia; vale a mais nova, que tem de ser do último dia útil até
-     ontem (o que venceu antes e foi pago já está nas liquidadas).
+   - Contas a pagar, a receber e cartões: é a foto do dia; vale a mais nova, que tem de ser a do dia (hoje, ou o último
+     dia útil do período); o que venceu antes e foi pago já está nas liquidadas.
    Dia útil = segunda a sexta, menos os feriados do cadastro (Regras e cadastros). Lê a base pela função faltas_base (sql/007). */
 (function () {
   'use strict';
@@ -70,7 +70,7 @@
       const falta = uteisExt.filter(d => !cob.has(d));
       if (falta.length) itens.push({ tipo: 'rel', doc: tipo, conta: '', falta: trechos(falta, uteis), nDias: falta.length, ultimo: ult || (b.ultimos || {})[tipo] || '', rot: 'até' });
     }
-    const precisa = uteisExt[uteisExt.length - 1] || '';   // a foto mais nova tem de ser do último dia útil até ontem
+    const precisa = uteis[uteis.length - 1] || '';   // 15/12/2026 (Felipe): a foto tem de ser a do dia (hoje, ou o último dia útil)
     for (const tipo of FOTO) {
       const noPer = rel.filter(r => r[0] === tipo && r[1] && r[1] <= ate).map(r => r[1]).sort();
       const geral = (b.ultimos || {})[tipo] || '';
